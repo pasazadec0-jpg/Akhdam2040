@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ağdam 2040 — AKHDİ bələdçi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<style>
+:root{
+  --bg:#040914; --bg2:#071226; --surface:rgba(10,22,44,.78); --surface2:rgba(14,30,58,.6);
+  --fg:#e6eefb; --muted:#8ba3c4; --dim:#5a7194;
+  --acc:#4da3ff; --acc2:#38e1ff;
+  --blue:#2f7fe0; --cyan:#38e1ff; --amber:#ffb547; --green:#3ddc97; --violet:#9d7bff; --gold:#ffc46b; --red:#ff6b7a;
+  --border:color-mix(in oklab, var(--acc) 26%, transparent);
+  --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+  --disp:'Space Grotesk',system-ui,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--mono);font-size:15px;line-height:1.6;overflow:hidden}
+::selection{background:color-mix(in oklab,var(--acc) 45%,transparent)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:color-mix(in oklab,var(--acc) 45%,#0a1830);border-radius:6px;border:2px solid var(--bg2)}
+::-webkit-scrollbar-thumb:hover{background:var(--acc)}
+
+/* ---------- layered background ---------- */
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg-base{position:absolute;inset:0;background:
+  radial-gradient(1200px 800px at 78% -10%, #0a1c3a 0%, transparent 60%),
+  radial-gradient(900px 700px at -10% 110%, #081530 0%, transparent 55%),
+  linear-gradient(180deg,#040914 0%,#050d1e 55%,#03070f 100%)}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;transition:background 1.2s ease}
+.b1{width:56vw;height:56vw;top:-22vw;right:-14vw;background:radial-gradient(circle,color-mix(in oklab,var(--acc) 34%,transparent),transparent 65%);animation:drift1 26s ease-in-out infinite alternate}
+.b2{width:44vw;height:44vw;bottom:-18vw;left:-12vw;background:radial-gradient(circle,color-mix(in oklab,var(--acc2) 26%,transparent),transparent 65%);animation:drift2 32s ease-in-out infinite alternate}
+.b3{width:30vw;height:30vw;top:34%;left:38%;background:radial-gradient(circle,color-mix(in oklab,var(--violet) 16%,transparent),transparent 65%);animation:drift1 40s ease-in-out infinite alternate-reverse}
+@keyframes drift1{to{transform:translate(-7vw,6vh) scale(1.12)}}
+@keyframes drift2{to{transform:translate(6vw,-5vh) scale(.92)}}
+.bg-grid{position:absolute;inset:0;background-image:linear-gradient(color-mix(in oklab,var(--acc) 7%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in oklab,var(--acc) 7%,transparent) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse at 50% 45%,#000 30%,transparent 80%)}
+.bg-noise{position:absolute;inset:0;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E")}
+.bg-vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(2,5,12,.75) 100%)}
+
+/* ---------- HUD ---------- */
+.hud-top{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;align-items:center;justify-content:space-between;padding:16px 28px;font-size:13px;color:var(--muted);background:linear-gradient(180deg,rgba(4,9,20,.85),transparent)}
+.brand{color:var(--acc2);font-weight:500;letter-spacing:.02em}
+.brand .p{color:var(--dim)}
+.cursor{display:inline-block;width:8px;height:14px;background:var(--acc);vertical-align:-2px;margin-left:5px;animation:cur 1.1s steps(1) infinite}
+@keyframes cur{50%{opacity:0}}
+.hud-right{display:flex;align-items:center;gap:10px}
+.icon-btn{width:36px;height:36px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;display:grid;place-items:center;transition:.2s}
+.icon-btn:hover{color:var(--acc2);border-color:var(--acc);transform:translateY(-1px);box-shadow:0 4px 18px color-mix(in oklab,var(--acc) 30%,transparent)}
+.icon-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn.on{color:var(--acc2);border-color:var(--acc)}
+.counter{font-variant-numeric:tabular-nums;color:var(--dim);margin-left:6px}
+.counter b{color:var(--fg);font-size:16px;font-weight:700}
+#progress{position:fixed;top:0;left:0;height:2px;z-index:61;width:9%;background:linear-gradient(90deg,var(--acc),var(--acc2));box-shadow:0 0 12px var(--acc);transition:width .6s cubic-bezier(.6,.05,.2,1),background .8s}
+
+.hud-bottom{position:fixed;bottom:0;left:0;right:0;z-index:60;display:flex;align-items:center;justify-content:space-between;padding:14px 28px;font-size:11.5px;color:var(--dim);background:linear-gradient(0deg,rgba(4,9,20,.88),transparent)}
+.hints{display:flex;gap:16px;flex-wrap:wrap}
+kbd{font-family:var(--mono);font-size:10.5px;border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:1px 7px;color:var(--acc2);background:var(--surface)}
+.navbtns{display:flex;gap:8px;align-items:center}
+.navbtns .lbl{margin-right:8px;color:var(--muted)}
+.arrow{width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:17px;cursor:pointer;transition:.2s;font-family:var(--mono)}
+.arrow:hover{border-color:var(--acc);color:var(--acc2);box-shadow:0 0 18px color-mix(in oklab,var(--acc) 35%,transparent);transform:scale(1.07)}
+
+.dots{position:fixed;right:16px;top:50%;transform:translateY(-50%);z-index:60;display:flex;flex-direction:column;gap:9px;max-height:72vh;overflow-y:auto;padding:4px 2px}
+.dot{width:9px;height:9px;border-radius:50%;border:1px solid var(--dim);background:transparent;cursor:pointer;transition:.25s;position:relative;flex:none}
+.dot:hover{border-color:var(--acc2);transform:scale(1.3)}
+.dot.on{background:var(--acc);border-color:var(--acc);box-shadow:0 0 10px var(--acc);transform:scale(1.25)}
+.dot::after{content:attr(data-t);position:absolute;right:20px;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:10.5px;color:var(--acc2);background:var(--surface);border:1px solid var(--border);padding:3px 9px;border-radius:6px;opacity:0;pointer-events:none;transition:.2s}
+.dot:hover::after{opacity:1}
+
+/* ---------- slides ---------- */
+#deck{position:fixed;inset:0;z-index:10}
+.slide{position:absolute;inset:0;padding:84px 76px 92px 64px;display:grid;grid-template-columns:minmax(340px,46%) 1fr;gap:44px;align-items:center;opacity:0;visibility:hidden;transition:opacity .55s ease,visibility .55s;pointer-events:none}
+.slide.active{opacity:1;visibility:visible;pointer-events:auto}
+.slide.center{grid-template-columns:1fr;place-items:center;text-align:center}
+.anim{opacity:0}
+.slide.active .anim{animation:rise .7s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:var(--d,0s)}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.kicker{font-size:11.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--acc);margin-bottom:16px}
+.kicker::before{content:'▸ ';color:var(--acc2)}
+h1{font-family:var(--disp);font-size:clamp(44px,6.4vw,84px);font-weight:700;line-height:1.02;letter-spacing:-.02em;margin-bottom:20px}
+h1 .gr{background:linear-gradient(100deg,var(--acc) 10%,var(--acc2) 60%,#bfe9ff 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-family:var(--disp);font-size:clamp(28px,3.4vw,46px);font-weight:600;line-height:1.08;letter-spacing:-.015em;margin-bottom:16px}
+h2 .gr{background:linear-gradient(100deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--muted);font-size:15px;max-width:56ch;margin-bottom:22px}
+.lead strong{color:var(--fg);font-weight:500}
+.stats{display:flex;gap:34px;flex-wrap:wrap;margin:20px 0 6px}
+.stat .v{font-family:var(--disp);font-size:clamp(26px,2.6vw,38px);font-weight:700;color:var(--acc2);text-shadow:0 0 22px color-mix(in oklab,var(--acc2) 45%,transparent)}
+.stat .l{font-size:11px;color:var(--dim);letter-spacing:.06em;margin-top:2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:15px 16px;transition:.25s;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--acc),transparent)}
+.card:hover{transform:translateY(-3px);border-color:var(--acc);box-shadow:0 10px 30px color-mix(in oklab,var(--acc) 22%,transparent)}
+.card .ic{font-size:20px;margin-bottom:8px}
+.card h3{font-family:var(--disp);font-size:14.5px;font-weight:600;margin-bottom:5px}
+.card p{font-size:11.5px;color:var(--muted);line-height:1.5}
+ul.list{list-style:none;margin-top:14px}
+ul.list li{padding:10px 0 10px 26px;position:relative;border-bottom:1px dashed color-mix(in oklab,var(--acc) 18%,transparent);color:var(--muted);font-size:13.5px}
+ul.list li::before{content:'→';position:absolute;left:0;color:var(--acc)}
+ul.list li strong{color:var(--fg);font-weight:500}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.chip{font-size:11px;padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:var(--surface);color:var(--acc2)}
+.namecard{margin-top:22px;border:1px solid var(--border);border-left:3px solid var(--acc);border-radius:10px;background:var(--surface);padding:14px 18px;font-size:13px;color:var(--muted)}
+.namecard b{color:var(--acc2)}
+.namecard .eq{font-family:var(--disp);font-size:17px;color:var(--fg);margin-bottom:4px}
+.namecard .eq em{font-style:normal;color:var(--acc)}
+
+/* ---------- viewport (camera feed) ---------- */
+.viewport{position:relative;height:min(62vh,540px);border:1px solid var(--border);border-radius:14px;background:var(--surface2);overflow:hidden;box-shadow:0 24px 70px rgba(0,10,30,.55),inset 0 0 60px rgba(10,30,70,.25)}
+.viewport .corner{position:absolute;width:18px;height:18px;border:2px solid var(--acc);z-index:5;opacity:.9}
+.corner.tl{top:8px;left:8px;border-right:0;border-bottom:0}
+.corner.tr{top:8px;right:8px;border-left:0;border-bottom:0}
+.corner.bl{bottom:8px;left:8px;border-right:0;border-top:0}
+.corner.br{bottom:8px;right:8px;border-left:0;border-top:0}
+.vp-bar{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-size:10.5px;letter-spacing:.14em;color:var(--acc2);background:linear-gradient(180deg,rgba(4,10,22,.85),transparent)}
+.rec{display:flex;align-items:center;gap:7px}
+.rec i{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);animation:rec 1.4s infinite}
+@keyframes rec{50%{opacity:.25}}
+.vp-cap{position:absolute;bottom:0;left:0;right:0;z-index:6;display:flex;justify-content:space-between;padding:9px 16px;font-size:10px;color:var(--dim);letter-spacing:.1em;background:linear-gradient(0deg,rgba(4,10,22,.85),transparent)}
+.vp-scan{position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(180deg,transparent 0%,color-mix(in oklab,var(--acc2) 9%,transparent) 48%,transparent 52%);background-size:100% 260%;animation:scan 7s linear infinite;mix-blend-mode:screen}
+@keyframes scan{from{background-position:0 -130%}to{background-position:0 130%}}
+.scene{position:absolute;inset:0}
+.scene svg{width:100%;height:100%;display:block}
+
+/* scene animations */
+.spin{transform-box:fill-box;transform-origin:center;animation:spin var(--sp,6s) linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.blades{transform-box:fill-box;transform-origin:center;animation:spin var(--sp,5s) linear infinite}
+.bob{animation:bob 3.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-7px)}}
+.tw{animation:tw var(--td,3s) ease-in-out infinite;animation-delay:var(--dl,0s)}
+@keyframes tw{0%,100%{opacity:.9}50%{opacity:.15}}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2.6s ease-out infinite;animation-delay:var(--dl,0s)}
+@keyframes pulse{0%{transform:scale(.4);opacity:.9}80%{transform:scale(2.6);opacity:0}100%{opacity:0}}
+.carR{animation:carR var(--cd,7s) linear infinite;animation-delay:var(--dl,0s)}
+@keyframes carR{from{transform:translateX(-60px)}to{transform:translateX(460px)}}
+.carL{animation:carL var(--cd,8s) linear infinite;animation-delay:var(--dl,0s)}
+@keyframes carL{from{transform:translateX(460px)}to{transform:translateX(-60px)}}
+.glint{animation:glint 4.5s ease-in-out infinite}
+@keyframes glint{0%,100%{opacity:0;transform:translateX(-30px)}45%{opacity:.9}60%{opacity:0;transform:translateX(120px)}}
+.ripple{transform-box:fill-box;transform-origin:center;animation:ripple 4s ease-out infinite;animation-delay:var(--dl,0s)}
+@keyframes ripple{0%{transform:scale(.3);opacity:.7}100%{transform:scale(2.2);opacity:0}}
+.sweep{animation:sweep 5.5s ease-in-out infinite}
+@keyframes sweep{0%,100%{transform:translateY(-10px)}50%{transform:translateY(230px)}}
+.dash{stroke-dasharray:6 8;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-14}}
+.spray{stroke-dasharray:3 6;animation:dash 0.9s linear infinite}
+.mist{animation:mist 14s ease-in-out infinite alternate}
+@keyframes mist{to{transform:translateX(40px)}}
+.rotor{transform-box:fill-box;transform-origin:center;animation:rotor .18s linear infinite}
+@keyframes rotor{0%{transform:scaleX(1)}50%{transform:scaleX(.25)}100%{transform:scaleX(1)}}
+/* new-feature scene animations */
+.rain{animation:rain var(--rd,1.2s) linear infinite;animation-delay:var(--dl,0s)}
+@keyframes rain{from{transform:translateY(-34px);opacity:0}12%{opacity:.9}to{transform:translateY(130px);opacity:0}}
+.charge{transform-box:fill-box;transform-origin:bottom;animation:charge 3.4s ease-in-out infinite;animation-delay:var(--dl,0s)}
+@keyframes charge{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.level{transform-box:fill-box;transform-origin:bottom;animation:level 6s ease-in-out infinite}
+@keyframes level{0%,100%{transform:scaleY(.7)}50%{transform:scaleY(.94)}}
+.cool{animation:cool 2.4s ease-in-out infinite;animation-delay:var(--dl,0s)}
+@keyframes cool{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:.85;transform:translateY(-7px)}}
+.flash{animation:flash 3.8s steps(1) infinite}
+@keyframes flash{0%,88%,100%{opacity:0}90%,94%{opacity:1}92%{opacity:.2}}
+
+/* boot terminal */
+.boot{position:absolute;inset:0;padding:44px 26px 34px;font-size:12.5px;line-height:2.05;color:var(--muted);overflow:hidden}
+.boot .ok{color:var(--green)} .boot .hi{color:var(--acc2)} .boot .wr{color:var(--amber)}
+.boot .ln{white-space:pre-wrap}
+.boot .ln::before{content:'$ ';color:var(--dim)}
+.boot .ln.out::before{content:'  '}
+
+/* dashboard */
+.dash-grid{position:absolute;inset:0;padding:42px 18px 32px;display:grid;grid-template-columns:1.1fr 1fr;grid-template-rows:1fr 1fr;gap:12px}
+.dcell{border:1px solid var(--border);border-radius:10px;background:rgba(6,14,30,.72);padding:12px 14px;position:relative;overflow:hidden}
+.dcell h4{font-size:10px;letter-spacing:.18em;color:var(--dim);font-weight:400;margin-bottom:8px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:calc(100% - 26px)}
+.bars i{flex:1;background:linear-gradient(180deg,var(--acc2),var(--acc));border-radius:3px 3px 0 0;transition:height .8s cubic-bezier(.3,.7,.3,1);box-shadow:0 0 10px color-mix(in oklab,var(--acc) 40%,transparent);min-height:8%}
+.ringwrap{display:flex;align-items:center;gap:14px;height:calc(100% - 24px)}
+.ringwrap svg{width:86px;height:86px;flex:none}
+.ring-bg{stroke:#12233f;stroke-width:8;fill:none}
+.ring-fg{stroke:url(#ringGrad);stroke-width:8;fill:none;stroke-linecap:round;stroke-dasharray:226;stroke-dashoffset:226;transition:stroke-dashoffset 1.4s cubic-bezier(.3,.7,.2,1);transform:rotate(-90deg);transform-origin:center}
+.ringnum{font-family:var(--disp);font-size:26px;font-weight:700;color:var(--acc2)}
+.ringlbl{font-size:10.5px;color:var(--dim)}
+.dnums{display:flex;flex-direction:column;justify-content:space-around;height:calc(100% - 24px)}
+.dnum{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px dashed color-mix(in oklab,var(--acc) 16%,transparent);padding:4px 0}
+.dnum b{font-family:var(--disp);font-size:19px;color:var(--fg)}
+.dnum span{font-size:10.5px;color:var(--dim)}
+.dnum em{font-style:normal;font-size:10.5px;color:var(--green)}
+.spark{width:100%;height:calc(100% - 26px)}
+.spark polyline{fill:none;stroke:var(--acc2);stroke-width:2;filter:drop-shadow(0 0 5px var(--acc2))}
+.spark .area{fill:url(#sparkGrad);stroke:none;opacity:.5}
+
+/* hud chips over scenes */
+.hud-chip{position:absolute;z-index:5;font-size:10.5px;color:var(--acc2);background:rgba(5,12,26,.82);border:1px solid var(--border);border-radius:8px;padding:6px 11px;backdrop-filter:blur(4px)}
+.hud-chip b{color:var(--fg);font-family:var(--disp)}
+.hud-chip.warn{color:var(--amber);border-color:color-mix(in oklab,var(--amber) 45%,transparent)}
+.hud-chip.danger{color:var(--red);border-color:color-mix(in oklab,var(--red) 45%,transparent)}
+.hud-chip.good{color:var(--green);border-color:color-mix(in oklab,var(--green) 45%,transparent)}
+
+/* thanks */
+.thanks h1{font-size:clamp(40px,6vw,76px)}
+.qrrow{display:flex;gap:34px;align-items:center;justify-content:center;margin-top:34px;flex-wrap:wrap}
+.qrbox{background:#fff;padding:9px;border-radius:10px;box-shadow:0 0 34px color-mix(in oklab,var(--acc) 40%,transparent)}
+.qrbox canvas{display:block;width:112px;height:112px;image-rendering:pixelated}
+.contact{text-align:left;font-size:12.5px;color:var(--muted)}
+.contact .k{color:var(--dim);font-size:10.5px;letter-spacing:.16em;margin-bottom:3px}
+.contact .v{color:var(--fg);font-family:var(--disp);font-size:17px;margin-bottom:12px}
+.contact .v.a{color:var(--acc2)}
+
+/* ---------- robot layers ---------- */
+#robotCanvas{position:fixed;inset:0;z-index:40;pointer-events:none}
+#robotHit{position:fixed;z-index:41;width:150px;height:190px;transform:translate(-50%,-50%);cursor:pointer;border-radius:40%;pointer-events:auto}
+#bubble{position:fixed;z-index:42;transform:translate(-50%,-100%);background:rgba(8,17,34,.94);border:1px solid var(--acc);color:var(--fg);font-size:12.5px;line-height:1.45;padding:9px 14px;border-radius:12px;max-width:230px;text-align:center;box-shadow:0 8px 30px rgba(0,10,30,.6),0 0 20px color-mix(in oklab,var(--acc) 25%,transparent);opacity:0;transition:opacity .35s;pointer-events:none}
+#bubble.show{opacity:1}
+#bubble::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:7px solid transparent;border-top-color:var(--acc)}
+#bubble.below{transform:translate(-50%,0)}
+#bubble.below::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:var(--acc)}
+
+/* CSS fallback robot */
+#cssRobot{position:fixed;z-index:40;width:130px;height:172px;display:none;transform:translate(-50%,-50%);transition:left 1.25s cubic-bezier(.6,.05,.25,1.1),top 1.25s cubic-bezier(.6,.05,.25,1.1);filter:drop-shadow(0 0 22px rgba(77,163,255,.55));pointer-events:none}
+#cssRobot .fl{animation:crfloat 3.2s ease-in-out infinite;position:relative;width:100%;height:100%}
+@keyframes crfloat{50%{transform:translateY(-11px)}}
+.cr-head{position:absolute;top:0;left:50%;transform:translateX(-50%);width:104px;height:88px;background:linear-gradient(150deg,#ffffff 20%,#d9e8fb 90%);border-radius:46% 46% 44% 44%;box-shadow:inset -6px -8px 16px rgba(90,130,190,.25)}
+.cr-crown{position:absolute;top:-4px;left:50%;transform:translateX(-50%);width:62px;height:20px;background:linear-gradient(180deg,#8ec8ff,#2f7fe0);border-radius:14px 14px 8px 8px}
+.cr-ear{position:absolute;top:30px;width:17px;height:32px;border-radius:10px;background:radial-gradient(circle at 50% 38%,#9fd4ff,#2f7fe0);box-shadow:0 0 10px rgba(77,163,255,.7)}
+.cr-ear.l{left:-12px}.cr-ear.r{right:-12px}
+.cr-face{position:absolute;top:16px;left:50%;transform:translateX(-50%);width:80px;height:58px;background:linear-gradient(160deg,#0c1626,#060d1a);border-radius:20px;overflow:hidden}
+.cr-eye{position:absolute;top:14px;width:14px;height:19px;border-radius:50%;background:#5fe8ff;box-shadow:0 0 9px #5fe8ff,0 0 20px #38e1ff;animation:crblink 4.4s infinite}
+.cr-eye.l{left:15px}.cr-eye.r{right:15px}
+@keyframes crblink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.cr-brow{position:absolute;top:7px;width:15px;height:6px;border-top:2.5px solid #5fe8ff;border-radius:50%;opacity:.9}
+.cr-brow.l{left:14px}.cr-brow.r{right:14px}
+.cr-mouth{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:22px;height:10px;border:2.5px solid #5fe8ff;border-top:0;border-radius:0 0 18px 18px;box-shadow:0 2px 8px rgba(56,225,255,.5)}
+.cr-collar{position:absolute;top:84px;left:50%;transform:translateX(-50%);width:44px;height:13px;background:#2f7fe0;border-radius:8px}
+.cr-body{position:absolute;top:92px;left:50%;transform:translateX(-50%);width:66px;height:50px;background:linear-gradient(150deg,#fff,#d9e8fb);border-radius:30px 30px 34px 34px;box-shadow:inset -5px -6px 12px rgba(90,130,190,.22)}
+.cr-arm{position:absolute;top:96px;width:14px;height:40px;background:linear-gradient(#fff,#cfe2f8);border-radius:9px}
+.cr-arm::before{content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7cc0ff,#2f7fe0)}
+.cr-arm::after{content:'';position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);width:14px;height:14px;border-radius:50%;background:#2f7fe0;box-shadow:-5px 6px 0 -4px #2f7fe0,0 7px 0 -4px #2f7fe0,5px 6px 0 -4px #2f7fe0}
+.cr-arm.l{left:6px;transform:rotate(16deg)}
+.cr-arm.r{right:6px;transform:rotate(-16deg);animation:crwave 6s ease-in-out infinite}
+@keyframes crwave{0%,72%,100%{transform:rotate(-16deg)}78%{transform:rotate(-150deg)}84%{transform:rotate(-120deg)}90%{transform:rotate(-150deg)}95%{transform:rotate(-16deg)}}
+.cr-waist{position:absolute;top:138px;left:50%;transform:translateX(-50%);width:46px;height:9px;background:#2f7fe0;border-radius:6px}
+.cr-pod{position:absolute;top:145px;left:50%;transform:translateX(-50%);width:38px;height:22px;background:linear-gradient(#fff,#cfe2f8);border-radius:14px 14px 20px 20px}
+.cr-jet{position:absolute;top:164px;left:50%;transform:translateX(-50%);width:34px;height:30px;background:radial-gradient(ellipse at 50% 0%,#d9fbff,#38b6ff 40%,transparent 75%);border-radius:50%;filter:blur(2px);animation:crjet .24s infinite alternate}
+@keyframes crjet{from{transform:translateX(-50%) scaleY(.7);opacity:.6}to{transform:translateX(-50%) scaleY(1.1);opacity:1}}
+
+/* ---------- overview ---------- */
+#overview{position:fixed;inset:0;z-index:80;background:rgba(3,7,16,.94);backdrop-filter:blur(10px);padding:74px 48px 48px;overflow-y:auto;opacity:0;visibility:hidden;transition:.3s}
+#overview.show{opacity:1;visibility:visible}
+#overview h3{font-size:12px;letter-spacing:.26em;color:var(--acc2);font-weight:400;margin-bottom:22px}
+.ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:14px}
+.ov-card{border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:16px;cursor:pointer;transition:.22s;position:relative;overflow:hidden}
+.ov-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--oc,var(--acc))}
+.ov-card:hover{transform:translateY(-4px);border-color:var(--oc,var(--acc));box-shadow:0 12px 34px color-mix(in oklab,var(--oc,var(--acc)) 25%,transparent)}
+.ov-card.cur{border-color:var(--oc);box-shadow:0 0 0 1px var(--oc)}
+.ov-card .n{font-size:11px;color:var(--oc,var(--acc));letter-spacing:.1em}
+.ov-card .t{font-family:var(--disp);font-weight:600;font-size:15.5px;margin:6px 0 4px}
+.ov-card .d{font-size:11px;color:var(--muted);line-height:1.5}
+#ovClose{position:fixed;top:20px;right:26px;z-index:81}
+
+@media (max-width:960px){
+  .slide{grid-template-columns:1fr;grid-template-rows:auto 1fr;padding:74px 22px 84px;gap:20px;align-content:start;overflow-y:auto}
+  .viewport{height:300px}
+  .dots{display:none}
+  .hints{display:none}
+  h1{font-size:40px} h2{font-size:27px}
+  .stats{gap:22px}
+  #cssRobot{transform:translate(-50%,-50%) scale(.72)}
+}
+@media (prefers-reduced-motion:reduce){
+  .blob,.vp-scan,.spin,.blades,.carR,.carL,.mist,.rain,.charge,.level,.cool,.flash{animation:none}
+}
+</style>
+</head>
+<body>
+
+<div class="bg">
+  <div class="bg-base"></div>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="bg-grid"></div><div class="bg-noise"></div><div class="bg-vig"></div>
+</div>
+
+<div id="progress"></div>
+
+<header class="hud-top">
+  <div class="brand"><span class="p">~/</span>agdam2040<span class="cursor"></span></div>
+  <div class="hud-right">
+    <button class="icon-btn on" id="sndBtn" title="Səs (M)" aria-label="səs">
+      <svg viewBox="0 0 24 24" id="sndIco"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w1" d="M16 9a4 4 0 0 1 0 6"/><path class="w2" d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>
+    </button>
+    <button class="icon-btn" id="ovBtn" title="İcmal (O)" aria-label="icmal"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+    <button class="icon-btn" id="fsBtn" title="Tam ekran (F)" aria-label="tam ekran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <div class="counter"><b id="curNum">01</b> / <span id="totNum">24</span></div>
+  </div>
+</header>
+
+<main id="deck">
+
+<!-- 01 TITLE -->
+<section class="slide active" data-i="0">
+  <div>
+    <div class="kicker anim" style="--d:.05s">layihə təqdimatı · 2026</div>
+    <h1 class="anim" style="--d:.12s">Ağdam <span class="gr">2040</span></h1>
+    <p class="lead anim" style="--d:.2s">Bərpa olunmuş torpaqda <strong>ağıllı, yaşıl və insan mərkəzli</strong> şəhər. Bu səyahətdə sizə şəhərin rəqəmsal bələdçisi yoldaşlıq edəcək.</p>
+    <div class="namecard anim" style="--d:.3s">
+      <div class="eq"><em>AKHDAM</em> + <em>AI</em> → <em>AKHDİ</em></div>
+      Adım bu qısaltmadan yaranıb: doğulduğum torpağın adı və süni intellekt. Mən bu şəhəri tanıyan, öyrənən və sizə göstərən bələdçiyəm.
+    </div>
+    <div class="stats anim" style="--d:.4s">
+      <div class="stat"><div class="v">2040</div><div class="l">HƏDƏF İL</div></div>
+      <div class="stat"><div class="v">100%</div><div class="l">BƏRPA OLUNAN ENERJİ</div></div>
+      <div class="stat"><div class="v">20</div><div class="l">AĞILLI MODUL</div></div>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AKHDİ // BOOT</span><span class="vp-time">--:--:--</span></div>
+    <div class="boot" id="boot"></div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>39.99°N · 46.93°E</span><span>SİSTEM BAŞLADILIR</span></div>
+  </div>
+</section>
+
+<!-- 02 MASTERPLAN -->
+<section class="slide" data-i="1">
+  <div>
+    <div class="kicker anim" style="--d:.05s">02 · master plan</div>
+    <h2 class="anim" style="--d:.12s">Bir şəhər, <span class="gr">bir rəqəmsal əkiz</span></h2>
+    <p class="lead anim" style="--d:.2s">Qarqar çayı ətrafında qurulan nizamlı kvartal şəbəkəsi. Hər küçə, bina və park <strong>real-time sensorlarla</strong> izlənir — şəhərin virtual nüsxəsi idarəetmə mərkəzində yaşayır.</p>
+    <ul class="list anim" style="--d:.3s">
+      <li><strong>Yaşıl qurşaq</strong> — ərazinin 40%-i park və meşə</li>
+      <li><strong>Çay sahili</strong> — 12 km istirahət zolağı</li>
+      <li><strong>Ağıllı kvartallar</strong> — 15 dəqiqəlik şəhər prinsipi</li>
+      <li><strong>10 000+ sensor</strong> — hava, səs, hərəkət, enerji</li>
+    </ul>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AKHDİ CAM · ORTO-XƏRİTƏ</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg id="cityMap" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="riv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0e3a63"/><stop offset=".5" stop-color="#1b5e93"/><stop offset="1" stop-color="#0e3a63"/></linearGradient></defs>
+      <rect width="400" height="300" fill="#08132a"/>
+      <g id="cityBlocks"></g>
+      <path d="M-10 205 C 80 185, 150 235, 230 210 S 360 175, 410 200" stroke="url(#riv)" stroke-width="24" fill="none" opacity=".9"/>
+      <path d="M-10 205 C 80 185, 150 235, 230 210 S 360 175, 410 200" stroke="#38e1ff" stroke-width="1.4" fill="none" opacity=".5" class="dash"/>
+      <g id="cityParks"></g><g id="citySensors"></g>
+    </svg></div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>MASTERPLAN v4.2</span><span>MİQYAS 1:5000</span></div>
+  </div>
+</section>
+
+<!-- 03 SOLAR -->
+<section class="slide" data-i="2">
+  <div>
+    <div class="kicker anim" style="--d:.05s">03 · günəş enerjisi</div>
+    <h2 class="anim" style="--d:.12s">Hər damda <span class="gr">günəş</span></h2>
+    <p class="lead anim" style="--d:.2s">Yaşayış evlərinin damları tam günəş panelləri ilə örtülür. <strong>Drone-lar</strong> panelləri avtomatik yoxlayır, artıq enerji ümumi şəbəkəyə axıdılır.</p>
+    <div class="cards anim" style="--d:.3s">
+      <div class="card"><div class="ic">🏠</div><h3>Fərdi istehsal</h3><p>Hər ev öz enerjisini istehsal edir, artığını satır.</p></div>
+      <div class="card"><div class="ic">🛸</div><h3>Drone baxışı</h3><p>Termal kamera ilə çatlar və toz erkən aşkarlanır.</p></div>
+      <div class="card"><div class="ic">🔁</div><h3>Ağıllı balans</h3><p>AKHDİ istehsal-istehlakı saat-saat tarazlaşdırır.</p></div>
+    </div>
+    <div class="stats anim" style="--d:.4s">
+      <div class="stat"><div class="v">1 MWp</div><div class="l">≈ 900 EVİN EHTİYACI</div></div>
+      <div class="stat"><div class="v">−40%</div><div class="l">ENERJİ XƏRCİ</div></div>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AKHDİ CAM · DAM-07</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="sky3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#123a6b"/><stop offset=".6" stop-color="#2a6db0"/><stop offset="1" stop-color="#f2b25c"/></linearGradient>
+        <linearGradient id="pan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#123a6b"/><stop offset="1" stop-color="#1d5fa8"/></linearGradient>
+      </defs>
+      <rect width="400" height="300" fill="url(#sky3)"/>
+      <g class="spin" style="--sp:40s"><circle cx="330" cy="62" r="24" fill="#ffd98a"/><g stroke="#ffd98a" stroke-width="2" opacity=".7"><line x1="330" y1="24" x2="330" y2="12"/><line x1="330" y1="100" x2="330" y2="112"/><line x1="292" y1="62" x2="280" y2="62"/><line x1="368" y1="62" x2="380" y2="62"/><line x1="303" y1="35" x2="295" y2="27"/><line x1="357" y1="89" x2="365" y2="97"/><line x1="303" y1="89" x2="295" y2="97"/><line x1="357" y1="35" x2="365" y2="27"/></g></g>
+      <rect x="0" y="252" width="400" height="48" fill="#0c2038"/>
+      <g>
+        <rect x="70" y="160" width="180" height="96" fill="#e8eef5"/>
+        <rect x="88" y="186" width="34" height="42" fill="#0e2440"/><rect x="140" y="186" width="34" height="42" fill="#0e2440"/><rect x="192" y="186" width="40" height="70" fill="#22344e"/>
+        <polygon points="52,162 268,162 232,104 88,104" fill="#2a3648"/>
+        <g id="panels3"></g>
+        <polygon points="52,162 268,162 232,104 88,104" fill="none" stroke="#3b82f6" stroke-width="1" opacity=".5"/>
+        <rect x="60" y="100" width="200" height="66" fill="none"/>
+        <g class="glint"><rect x="90" y="106" width="14" height="54" fill="#bfe9ff" opacity=".8" transform="skewX(-32)"/></g>
+      </g>
+      <g class="bob">
+        <polygon points="150,86 210,86 232,120 128,120" fill="#38e1ff" opacity=".12"/>
+        <rect x="164" y="66" width="32" height="12" rx="5" fill="#dfe9f5"/>
+        <rect x="172" y="76" width="16" height="8" rx="3" fill="#22344e"/>
+        <circle cx="180" cy="82" r="2.6" fill="#38e1ff"/>
+        <g stroke="#9fb6d4" stroke-width="2"><line x1="164" y1="68" x2="146" y2="62"/><line x1="196" y1="68" x2="214" y2="62"/></g>
+        <ellipse class="rotor" cx="146" cy="60" rx="14" ry="3" fill="#bfe9ff" opacity=".85"/>
+        <ellipse class="rotor" cx="214" cy="60" rx="14" ry="3" fill="#bfe9ff" opacity=".85"/>
+      </g>
+      <g fill="#14532d"><circle cx="34" cy="248" r="16"/><circle cx="300" cy="250" r="18"/><circle cx="330" cy="252" r="13"/></g>
+    </svg></div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>PANEL SƏMƏRƏLİLİYİ 96.4%</span><span>DRONE-02 AKTİV</span></div>
+  </div>
+</section>
+
+<!-- 04 INDUSTRY -->
+<section class="slide" data-i="3">
+  <div>
+    <div class="kicker anim" style="--d:.05s">04 · yaşıl sənaye</div>
+    <h2 class="anim" style="--d:.12s">Təmiz <span class="gr">istehsalat zonası</span></h2>
+    <p class="lead anim" style="--d:.2s">Sənaye parkı şəhərin kənarında, yaşıl buferlə ayrılıb. Fabriklərin damları <strong>günəş stansiyasıdır</strong>, istehsal xətləri tam avtomatlaşdırılıb.</p>
+    <ul class="list anim" style="--d:.3s">
+      <li><strong>Damüstü GES</strong> — hər zavod öz enerjisini ödəyir</li>
+      <li><strong>Avtomat xətlər</strong> — robot qolları, 24/7 istehsal</li>
+      <li><strong>Qapalı su dövrü</strong> — tullantı su təmizlənib qayıdır</li>
+      <li><strong>Yerli brendlər</strong> — Ağdam istehsalı, ixrac potensialı</li>
+    </ul>
+    <div class="stats anim" style="--d:.4s">
+      <div class="stat"><div class="v">28</div><div class="l">ZAVOD · İLK MƏRHƏLƏ</div></div>
+      <div class="stat"><div class="v">0</div><div class="l">TULLANTI SU AXIDI</div></div>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AKHDİ CAM · SƏNAYE PARKI</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="sky4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2c52"/><stop offset="1" stop-color="#3a7ab8"/></linearGradient></defs>
+      <rect width="400" height="300" fill="url(#sky4)"/>
+      <circle cx="60" cy="52" r="18" fill="#ffd98a" opacity=".9"/>
+      <rect x="0" y="240" width="400" height="60" fill="#0c2038"/>
+      <g id="factories"></g>
+      <line x1="0" y1="252" x2="400" y2="252" stroke="#38e1ff" stroke-width="2" class="dash" opacity=".7"/>
+      <g fill="#14532d"><circle cx="20" cy="238" r="12"/><circle cx="386" cy="236" r="14"/><circle cx="360" cy="240" r="10"/></g>
+      <g class="bob" style="animation-delay:.8s"><rect x="300" y="70" width="26" height="10" rx="4" fill="#dfe9f5"/><ellipse class="rotor" cx="298" cy="68" rx="11" ry="2.5" fill="#bfe9ff"/><ellipse class="rotor" cx="328" cy="68" rx="11" ry="2.5" fill="#bfe9ff"/><circle cx="313" cy="78" r="2.4" fill="#38e1ff"/></g>
+    </svg></div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>XƏTT-04 · NORMA</span><span>EMİSSİYA: 0.00</span></div>
+  </div>
+</section>
+
+<!-- 05 WIND -->
+<section class="slide" data-i="4">
+  <div>
+    <div class="kicker anim" style="--d:.05s">05 · külək enerjisi</div>
+    <h2 class="anim" style="--d:.12s">Təpələrdə <span class="gr">külək ferması</span></h2>
+    <p class="lead anim" style="--d:.2s">Şəhəri əhatə edən yaşıl təpələrdə külək turbinaları. Günəş olmayan saatlarda <strong>külək şəbəkəni daşıyır</strong> — enerji təhlükəsizliyinin ikinci qatı.</p>
+    <div class="stats anim" style="--d:.3s">
+      <div class="stat"><div class="v">2 MW</div><div class="l">BİR TURBİN</div></div>
+      <div class="stat"><div class="v">≈1500</div><div class="l">EV / TURBİN</div></div>
+      <div class="stat"><div class="v">0</div><div class="l">EMİSSİYA</div></div>
+    </div>
+    <div class="chips anim" style="--d:.4s">
+      <span class="chip">hibrid şəbəkə</span><span class="chip">akkumulyator parkı</span><span class="chip">24/7 monitorinq</span>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AKHDİ CAM · KÜLƏK PARKI</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1440"/><stop offset=".55" stop-color="#4a3a7a"/><stop offset=".8" stop-color="#e08a5a"/><stop offset="1" stop-color="#f2b25c"/></linearGradient></defs>
+      <rect width="400" height="300" fill="url(#dusk)"/>
+      <circle cx="20" cy="40" r="1.4" fill="#fff" class="tw" style="--td:2.6s"/><circle cx="90" cy="26" r="1.2" fill="#fff" class="tw" style="--td:3.4s;--dl:.6s"/><circle cx="150" cy="48" r="1.3" fill="#fff" class="tw" style="--td:2.9s;--dl:1.2s"/>
+      <path d="M0 210 Q 90 150 190 200 T 400 190 V300 H0 Z" fill="#12301f"/>
+      <path d="M0 250 Q 120 200 240 245 T 400 240 V300 H0 Z" fill="#0c2416"/>
+      <ellipse class="mist" cx="140" cy="228" rx="120" ry="14" fill="#dfe9f5" opacity=".12"/>
+      <ellipse class="mist" cx="300" cy="252" rx="100" ry="11" fill="#dfe9f5" opacity=".1" style="animation-delay:3s"/>
+      <g id="turbines"></g>
+    </svg></div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>KÜLƏK 7.2 m/s</span><span>İSTESAL 14.6 MW</span></div>
+  </div>
+</section>
+
+<!-- 06 NIGHT -->
+<section class="slide" data-i="5">
+  <div>
+    <div class="kicker anim" style="--d:.05s">06 · gecə şəhəri</div>
+    <h2 class="anim" style="--d:.12s">Gecə də <span class="gr">yaşayan şəhər</span></h2>
+    <p class="lead anim" style="--d:.2s">İşıqlar yalnız lazım olanda yanır, işıqforlar axına görə düşünür, küçələr təhlükəsizdir. <strong>Şəhər yatmır — sadəcə sakitləşir.</strong></p>
+    <div class="cards anim" style="--d:.3s">
+      <div class="card"><div class="ic">💡</div><h3>Adaptiv işıq</h3><p>Hərəkətə görə yanır — 30% qənaət.</p></div>
+      <div class="card"><div class="ic">🚦</div><h3>Traffic AI</h3><p>Yaşıl dalğa, tıxac proqnozu, canlı marşrut.</p></div>
+      <div class="card"><div class="ic">🛡️</div><h3>Təhlükəsizlik</h3><p>Anomaliya aşkarlananda dərhal siqnal.</p></div>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AKHDİ CAM · BULVAR · GECƏ</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <rect width="400" height="300" fill="#050b1c"/>
+      <circle cx="340" cy="40" r="14" fill="#e8eef5" opacity=".85"/><circle cx="334" cy="36" r="12" fill="#050b1c"/>
+      <g id="nightBuildings"></g><g id="nightWindows"></g>
+      <polygon points="150,300 250,300 218,150 182,150" fill="#0d1830"/>
+      <line x1="200" y1="300" x2="200" y2="152" stroke="#ffd97a" stroke-width="2" stroke-dasharray="8 10" class="dash" opacity=".7"/>
+      <g id="cars"></g>
+      <g opacity=".5"><polygon points="60,236 74,236 84,262 50,262" fill="#ffd97a" opacity=".25"/><circle cx="67" cy="234" r="3" fill="#ffd97a"/><polygon points="330,236 344,236 354,262 320,262" fill="#ffd97a" opacity=".25"/><circle cx="337" cy="234" r="3" fill="#ffd97a"/></g>
+    </svg></div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>İŞIQ SƏVİYYƏSİ 42%</span><span>AXIN: Sərbəst</span></div>
+  </div>
+</section>
+
+<!-- 07 AGRO -->
+<section class="slide" data-i="6">
+  <div>
+    <div class="kicker anim" style="--d:.05s">07 · ağıllı kənd təsərrüfatı</div>
+    <h2 class="anim" style="--d:.12s">Sensordan <span class="gr">süfrəyə</span></h2>
+    <p class="lead anim" style="--d:.2s">Ağdamın məhsuldar torpaqları indi data ilə işləyir. Drone-lar tarlanı oxuyur, sensorlar nəmi ölçür, suvarma <strong>yalnız lazım olan zonaya</strong> su verir.</p>
+    <div class="stats anim" style="--d:.3s">
+      <div class="stat"><div class="v">−30%</div><div class="l">SU İSTİFADƏSİ</div></div>
+      <div class="stat"><div class="v">+20%</div><div class="l">MƏHSULDARLIQ</div></div>
+      <div class="stat"><div class="v">50+</div><div class="l">DRONE FİLOSU</div></div>
+    </div>
+    <div class="chips anim" style="--d:.4s">
+      <span class="chip">torpaq sensoru</span><span class="chip">termal xəritə</span><span class="chip">məhsul proqnozu</span><span class="chip">günəş nasosları</span>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AKHDİ CAM · TARLA-12</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="sky7" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd4ff"/><stop offset="1" stop-color="#e8f4ff"/></linearGradient>
+      <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38e1ff" stop-opacity=".5"/><stop offset="1" stop-color="#38e1ff" stop-opacity="0"/></linearGradient></defs>
+      <rect width="400" height="130" fill="url(#sky7)"/>
+      <rect x="0" y="126" width="400" height="174" fill="#3a2a18"/>
+      <g id="fieldRows"></g>
+      <g id="sprinklers"></g>
+      <g class="bob"><polygon points="180,58 220,58 244,120 156,120" fill="url(#beam)"/><rect x="186" y="40" width="28" height="11" rx="5" fill="#22344e"/><ellipse class="rotor" cx="182" cy="38" rx="13" ry="3" fill="#22344e"/><ellipse class="rotor" cx="218" cy="38" rx="13" ry="3" fill="#22344e"/><circle cx="200" cy="49" r="2.6" fill="#38e1ff"/></g>
+      <g class="bob" style="animation-delay:1.1s"><rect x="70" y="66" width="22" height="9" rx="4" fill="#22344e"/><ellipse class="rotor" cx="67" cy="64" rx="10" ry="2.4" fill="#22344e"/><ellipse class="rotor" cx="95" cy="64" rx="10" ry="2.4" fill="#22344e"/><polygon points="74,75 88,75 100,112 62,112" fill="url(#beam)" opacity=".7"/></g>
+      <g class="bob" style="animation-delay:2s"><rect x="308" y="58" width="22" height="9" rx="4" fill="#22344e"/><ellipse class="rotor" cx="305" cy="56" rx="10" ry="2.4" fill="#22344e"/><ellipse class="rotor" cx="333" cy="56" rx="10" ry="2.4" fill="#22344e"/><polygon points="312,67 326,67 338,104 300,104" fill="url(#beam)" opacity=".7"/></g>
+      <g><polygon points="330,120 396,120 388,96 338,96" fill="#123a6b" stroke="#3b82f6" stroke-width="1"/><line x1="352" y1="120" x2="352" y2="132" stroke="#22344e" stroke-width="3"/><line x1="376" y1="120" x2="376" y2="132" stroke="#22344e" stroke-width="3"/></g>
+    </svg></div>
+    <div class="hud-chip" style="left:16px;bottom:44px">TORPAQ NƏMİ <b id="soilV">62%</b></div>
+    <div class="hud-chip" style="right:16px;top:44px">TEMP <b>24.6°C</b> · pH <b>6.8</b></div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>SUVARMA ZONA B-4</span><span>DRONE FİLOSU: 3/50</span></div>
+  </div>
+</section>
+
+<!-- 08 PARK -->
+<section class="slide" data-i="7">
+  <div>
+    <div class="kicker anim" style="--d:.05s">08 · şəhər həyatı</div>
+    <h2 class="anim" style="--d:.12s">İnsan üçün <span class="gr">yaşıl şəhər</span></h2>
+    <p class="lead anim" style="--d:.2s">Texnologiya görünməz olanda ən yaxşı işləyir. Göllər, kölgəli küçələr, uşaq səsləri — <strong>şəhər əvvəlcə insan üçündür</strong>.</p>
+    <ul class="list anim" style="--d:.3s">
+      <li><strong>Göl sahili</strong> — gəzinti və velo zolaqları</li>
+      <li><strong>Uşaq meydançaları</strong> — hər məhəllədə, təhlükəsiz</li>
+      <li><strong>Skuter şəbəkəsi</strong> — elektrik, paylaşımlı, ucuz</li>
+      <li><strong>Kölgəli parklar</strong> — yayda 4°C sərin mikroiqlim</li>
+    </ul>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AKHDİ CAM · SAHİL PARKI</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="sky8" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0f0"/><stop offset="1" stop-color="#dff2e8"/></linearGradient>
+      <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a7ab8"/><stop offset="1" stop-color="#1b5e93"/></linearGradient></defs>
+      <rect width="400" height="300" fill="url(#sky8)"/>
+      <rect x="0" y="150" width="400" height="150" fill="#2e7d4f"/>
+      <ellipse cx="120" cy="205" rx="130" ry="46" fill="url(#lake)"/>
+      <ellipse class="ripple" cx="100" cy="200" rx="20" ry="7" fill="none" stroke="#bfe9ff" stroke-width="1.4"/>
+      <ellipse class="ripple" cx="150" cy="214" rx="16" ry="6" fill="none" stroke="#bfe9ff" stroke-width="1.2" style="--dl:1.6s"/>
+      <path d="M240 300 Q 260 220 330 180 T 400 150" stroke="#e8d9b8" stroke-width="16" fill="none" opacity=".9"/>
+      <g id="trees8"></g>
+      <g><rect x="286" y="216" width="34" height="5" rx="2" fill="#8a5a2a"/><rect x="288" y="221" width="4" height="10" fill="#6a4218"/><rect x="314" y="221" width="4" height="10" fill="#6a4218"/><rect x="286" y="206" width="34" height="4" rx="2" fill="#8a5a2a"/></g>
+      <g><polygon points="352,196 372,168 392,196" fill="#e05a6a"/><rect x="368" y="196" width="8" height="16" fill="#c4485a"/><line x1="344" y1="212" x2="344" y2="186" stroke="#8a5a2a" stroke-width="3"/><line x1="344" y1="186" x2="360" y2="196" stroke="#8a5a2a" stroke-width="3"/><line x1="356" y1="194" x2="356" y2="206" stroke="#556" stroke-width="1.5"/><rect x="352" y="206" width="8" height="3" fill="#ffb547"/></g>
+      <g class="bob" style="animation-duration:5s"><circle cx="262" cy="252" r="5" fill="#22344e"/><circle cx="278" cy="252" r="5" fill="#22344e"/><line x1="262" y1="252" x2="270" y2="236" stroke="#38e1ff" stroke-width="3"/><line x1="270" y1="236" x2="278" y2="252" stroke="#38e1ff" stroke-width="2"/><rect x="266" y="232" width="10" height="4" rx="2" fill="#22344e"/></g>
+    </svg></div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>HAVA: TƏMİZ · AQI 21</span><span>ZİYARƏTÇİ: 342</span></div>
+  </div>
+</section>
+
+<!-- 09 CULTURE -->
+<section class="slide" data-i="8">
+  <div>
+    <div class="kicker anim" style="--d:.05s">09 · mədəni irs</div>
+    <h2 class="anim" style="--d:.12s">Yaddaş <span class="gr">bərpa olunur</span></h2>
+    <p class="lead anim" style="--d:.2s">Şəhərin ruhu daşlarda yaşayır. Məscidlər, İmarət kompleksi, tarixi küçələr <strong>orijinal görkəmində bərpa</strong> edilir və rəqəmsal arxivə köçürülür.</p>
+    <ul class="list anim" style="--d:.3s">
+      <li><strong>Restavratsiya</strong> — ənənəvi daş və kaşı texnikası</li>
+      <li><strong>3D arxiv</strong> — hər abidənin rəqəmsal əkizi</li>
+      <li><strong>Virtual tur</strong> — dünyanın hər yerindən ziyarət</li>
+      <li><strong>Gənc arxeoloqlar</strong> — tarix laboratoriyaları</li>
+    </ul>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AKHDİ CAM · MƏSCİD · 3D SKAN</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="dawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3a6b"/><stop offset=".6" stop-color="#c98a5a"/><stop offset="1" stop-color="#f2c98a"/></linearGradient>
+      <linearGradient id="scanline" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38e1ff" stop-opacity="0"/><stop offset=".5" stop-color="#38e1ff" stop-opacity=".55"/><stop offset="1" stop-color="#38e1ff" stop-opacity="0"/></linearGradient></defs>
+      <rect width="400" height="300" fill="url(#dawn)"/>
+      <rect x="0" y="252" width="400" height="48" fill="#3a2a20"/>
+      <g>
+        <rect x="140" y="160" width="120" height="92" fill="#d9c9a8"/>
+        <rect x="150" y="170" width="100" height="14" fill="#2f7fe0" opacity=".55"/>
+        <path d="M160 160 Q 200 96 240 160 Z" fill="#9fb6c9"/>
+        <path d="M160 160 Q 200 96 240 160" fill="none" stroke="#e8eef5" stroke-width="2"/>
+        <line x1="200" y1="102" x2="200" y2="88" stroke="#e8eef5" stroke-width="2"/><circle cx="200" cy="85" r="3" fill="#ffc46b"/>
+        <path d="M186 252 L186 208 Q 200 194 214 208 L214 252 Z" fill="#5a3a20"/>
+        <rect x="118" y="120" width="14" height="132" fill="#d9c9a8"/><polygon points="114,120 136,120 125,96" fill="#9fb6c9"/><rect x="114" y="146" width="22" height="5" fill="#b8a888"/>
+        <rect x="268" y="120" width="14" height="132" fill="#d9c9a8"/><polygon points="264,120 286,120 275,96" fill="#9fb6c9"/><rect x="264" y="146" width="22" height="5" fill="#b8a888"/>
+        <rect x="152" y="200" width="16" height="26" fill="#2f7fe0" opacity=".4"/><rect x="232" y="200" width="16" height="26" fill="#2f7fe0" opacity=".4"/>
+      </g>
+      <g opacity=".14" stroke="#38e1ff" stroke-width=".6">
+        <line x1="118" y1="120" x2="282" y2="120"/><line x1="118" y1="160" x2="282" y2="160"/><line x1="118" y1="200" x2="282" y2="200"/><line x1="140" y1="96" x2="140" y2="252"/><line x1="200" y1="88" x2="200" y2="252"/><line x1="260" y1="96" x2="260" y2="252"/>
+      </g>
+      <rect class="sweep" x="100" y="40" width="200" height="26" fill="url(#scanline)"/>
+      <path d="M60 70 q 6 -6 12 0 M76 62 q 5 -5 10 0" stroke="#2a2a3a" stroke-width="1.6" fill="none"/>
+      <g fill="#2e5a34"><circle cx="60" cy="248" r="14"/><circle cx="348" cy="246" r="16"/></g>
+    </svg></div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>SKAN 78% · 2.4M NÖQTƏ</span><span>ARXİV: AĞDAM-İM-01</span></div>
+  </div>
+</section>
+
+<!-- 10 CONTROL -->
+<section class="slide" data-i="9">
+  <div>
+    <div class="kicker anim" style="--d:.05s">10 · idarəetmə mərkəzi</div>
+    <h2 class="anim" style="--d:.12s">Bütün şəhər <span class="gr">bir ekranda</span></h2>
+    <p class="lead anim" style="--d:.2s">Enerji, nəqliyyat, su, hava — hamısı canlı axında. AKHDİ anomaliyaları tapır, operatora <strong>hazır qərar paketi</strong> təklif edir.</p>
+    <div class="cards anim" style="--d:.3s">
+      <div class="card"><div class="ic">⚡</div><h3>Enerji balansı</h3><p>İstehsal / istehlak / saxlama — saniyəlik.</p></div>
+      <div class="card"><div class="ic">🧠</div><h3>AI qərar dəstəyi</h3><p>Proqnoz + təklif + bir kliklə icra.</p></div>
+      <div class="card"><div class="ic">📡</div><h3>Canlı axın</h3><p>10k sensor · 500 kamera · 200 drone.</p></div>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AĞDAM OS · CANLI PANEL</span><span class="vp-time">--:--:--</span></div>
+    <div class="dash-grid">
+      <div class="dcell"><h4>ENERJİ İSTEHSALI · MW</h4><div class="bars" id="bars"></div></div>
+      <div class="dcell"><h4>ŞƏBƏKƏ SƏMƏRƏLİLİYİ</h4>
+        <div class="ringwrap">
+          <svg viewBox="0 0 90 90"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4da3ff"/><stop offset="1" stop-color="#38e1ff"/></linearGradient></defs><circle class="ring-bg" cx="45" cy="45" r="36"/><circle class="ring-fg" id="ring" cx="45" cy="45" r="36"/></svg>
+          <div><div class="ringnum" id="ringNum">0%</div><div class="ringlbl">bərpa olunan pay</div></div>
+        </div>
+      </div>
+      <div class="dcell"><h4>ŞƏHƏR GÖSTƏRİCİLƏRİ</h4>
+        <div class="dnums">
+          <div class="dnum"><span>HAVA KEYFİYYƏTİ</span><b id="dAqi">21</b><em>əla</em></div>
+          <div class="dnum"><span>ORTA SÜRƏT</span><b id="dSpd">41 km/s</b><em>sərbəst</em></div>
+          <div class="dnum"><span>SU İTKİSİ</span><b id="dWater">2.1%</b><em>norma</em></div>
+        </div>
+      </div>
+      <div class="dcell"><h4>AXIN PROQNOZU · 24 SAAT</h4>
+        <svg class="spark" viewBox="0 0 200 70" preserveAspectRatio="none"><defs><linearGradient id="sparkGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38e1ff" stop-opacity=".5"/><stop offset="1" stop-color="#38e1ff" stop-opacity="0"/></linearGradient></defs><polygon class="area" id="sparkArea" points=""/><polyline id="sparkLine" points=""/></svg>
+      </div>
+    </div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>OPERATOR: A. MƏMMƏDOV</span><span>AKHDİ: BÜTÜN SİSTEMLƏR YAŞIL</span></div>
+  </div>
+</section>
+
+<!-- 11 TRAM -->
+<section class="slide" data-i="10">
+  <div>
+    <div class="kicker anim" style="--d:.05s">11 · ictimai nəqliyyat</div>
+    <h2 class="anim" style="--d:.12s">Dəqiq qrafiklə <span class="gr">tramvay</span></h2>
+    <p class="lead anim" style="--d:.2s">«15 dəqiqəlik şəhər» üçün onurğa sütunu: bulvar və kvartallar boyunca uzanan <strong>T1–T3 tramvay xətləri</strong>. Gəliş vaxtı saniyə dəqiqliyi ilə tabloya və tətbiqə düşür.</p>
+    <div class="stats anim" style="--d:.3s">
+      <div class="stat"><div class="v">3</div><div class="l">XƏTT · T1–T3</div></div>
+      <div class="stat"><div class="v">4 dəq</div><div class="l">PİK İNTERVAL</div></div>
+      <div class="stat"><div class="v">±15 san</div><div class="l">QRAFİK DƏQİQLİYİ</div></div>
+    </div>
+    <div class="chips anim" style="--d:.4s">
+      <span class="chip">15 dəqiqəlik şəhər</span><span class="chip">kondisionerli vaqon</span><span class="chip">canlı tablo</span>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AKHDİ CAM · XƏTT T1</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="skyT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2c52"/><stop offset="1" stop-color="#2a6db0"/></linearGradient></defs>
+      <rect width="400" height="300" fill="url(#skyT)"/>
+      <g fill="#12283f"><rect x="10" y="90" width="50" height="120"/><rect x="70" y="60" width="44" height="150"/><rect x="300" y="80" width="52" height="130"/><rect x="356" y="110" width="40" height="100"/></g>
+      <rect x="0" y="210" width="400" height="90" fill="#0c2038"/>
+      <line x1="0" y1="238" x2="400" y2="238" stroke="#5a7194" stroke-width="3"/>
+      <line x1="0" y1="252" x2="400" y2="252" stroke="#5a7194" stroke-width="3"/>
+      <line x1="0" y1="120" x2="400" y2="120" stroke="#8ba3c4" stroke-width="1.4" opacity=".7"/>
+      <g class="carR" style="--cd:9s">
+        <line x1="34" y1="120" x2="46" y2="150" stroke="#8ba3c4" stroke-width="2"/>
+        <rect x="0" y="150" width="96" height="62" rx="12" fill="#e8eef5"/>
+        <rect x="0" y="186" width="96" height="12" fill="#2f7fe0"/>
+        <g fill="#0e2440"><rect x="8" y="158" width="18" height="20" rx="3"/><rect x="32" y="158" width="18" height="20" rx="3"/><rect x="56" y="158" width="18" height="20" rx="3"/><rect x="80" y="158" width="12" height="20" rx="3"/></g>
+        <circle cx="20" cy="216" r="7" fill="#22344e"/><circle cx="76" cy="216" r="7" fill="#22344e"/>
+        <rect x="88" y="164" width="6" height="8" fill="#ffd97a"/>
+        <text x="10" y="206" font-size="9" fill="#2f7fe0" font-family="monospace">T1</text>
+      </g>
+      <g><rect x="250" y="160" width="60" height="52" rx="6" fill="rgba(10,22,44,.85)" stroke="#38e1ff" stroke-width="1"/><rect x="246" y="154" width="68" height="8" rx="4" fill="#2f7fe0"/><text x="256" y="178" font-size="8" fill="#8ba3c4" font-family="monospace">NÖVBƏTİ</text><text x="256" y="196" font-size="13" fill="#38e1ff" font-family="monospace">02:14</text><circle class="tw" cx="300" cy="172" r="3" fill="#3ddc97" style="--td:1.6s"/></g>
+      <circle class="pulse" cx="280" cy="238" r="10" fill="none" stroke="#38e1ff" stroke-width="1.4"/>
+      <circle class="pulse" cx="280" cy="238" r="10" fill="none" stroke="#38e1ff" stroke-width="1" style="--dl:1.2s"/>
+    </svg></div>
+    <div class="hud-chip good" style="left:16px;bottom:44px">QRAFİK: <b>DƏQİQ</b> · GECİKMƏ 0</div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>XƏTT T1 · BULVAR</span><span>VAQON 07 · 22°C</span></div>
+  </div>
+</section>
+
+<!-- 12 EARLY WARNING -->
+<section class="slide" data-i="11">
+  <div>
+    <div class="kicker anim" style="--d:.05s">12 · erkən xəbərdarlıq</div>
+    <h2 class="anim" style="--d:.12s">Təhlükəni <span class="gr">əvvəlcə görürük</span></h2>
+    <p class="lead anim" style="--d:.2s">Dolu, qasırğa və daşqınları öncədən aşkarlayan <strong>sensor və sirena şəbəkəsi</strong> birbaşa «Ağdam OS»-ə qoşulub. Risk yüksələndə xəbərdarlıq avtomatik yayılır.</p>
+    <ul class="list anim" style="--d:.3s">
+      <li><strong>Meteo radar</strong> — dolu və qasırğa 20 dəq əvvəl</li>
+      <li><strong>Çay sensorları</strong> — daşqın səviyyəsi real-time</li>
+      <li><strong>Sirena şəbəkəsi</strong> — məhəllə-məhəllə ünvanlı siqnal</li>
+      <li><strong>Ağdam OS</strong> — tətbiq, SMS və tablo eyni anda</li>
+    </ul>
+    <div class="stats anim" style="--d:.4s">
+      <div class="stat"><div class="v">20 dəq</div><div class="l">ƏVVƏL XƏBƏRDARLIQ</div></div>
+      <div class="stat"><div class="v">46</div><div class="l">SİRENA NÖQTƏSİ</div></div>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AĞDAM OS · METEO RADAR</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="storm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141a33"/><stop offset="1" stop-color="#2a3a5c"/></linearGradient>
+      <linearGradient id="radar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#38e1ff" stop-opacity=".5"/><stop offset="1" stop-color="#38e1ff" stop-opacity="0"/></linearGradient></defs>
+      <rect width="400" height="300" fill="url(#storm)"/>
+      <g fill="#1c2742"><ellipse cx="120" cy="60" rx="70" ry="24"/><ellipse cx="180" cy="48" rx="60" ry="20"/><ellipse cx="300" cy="66" rx="66" ry="22"/></g>
+      <polygon class="flash" points="150,74 138,110 150,110 136,150 168,104 154,104 166,74" fill="#ffd97a"/>
+      <g class="rain" style="--rd:1s"><line x1="90" y1="80" x2="86" y2="94" stroke="#7fd4ff" stroke-width="1.6"/><line x1="130" y1="86" x2="126" y2="100" stroke="#7fd4ff" stroke-width="1.6"/><line x1="210" y1="80" x2="206" y2="94" stroke="#7fd4ff" stroke-width="1.6"/></g>
+      <g class="rain" style="--rd:1.2s;--dl:.4s"><line x1="110" y1="84" x2="106" y2="98" stroke="#7fd4ff" stroke-width="1.6"/><line x1="170" y1="88" x2="166" y2="102" stroke="#7fd4ff" stroke-width="1.6"/><line x1="250" y1="82" x2="246" y2="96" stroke="#7fd4ff" stroke-width="1.6"/></g>
+      <rect x="0" y="240" width="400" height="60" fill="#0c2038"/>
+      <path d="M-10 262 C 80 250, 180 274, 410 258" stroke="#1b5e93" stroke-width="16" fill="none"/>
+      <path d="M-10 262 C 80 250, 180 274, 410 258" stroke="#ff6b7a" stroke-width="2" fill="none" class="dash"/>
+      <g><rect x="52" y="150" width="6" height="92" fill="#8ba3c4"/><g class="spin" style="--sp:3.4s"><polygon points="55,150 130,132 130,168" fill="url(#radar)"/></g><circle cx="55" cy="150" r="6" fill="#38e1ff"/></g>
+      <g><rect x="330" y="170" width="6" height="72" fill="#8ba3c4"/><polygon points="322,166 344,166 338,152 328,152" fill="#ff6b7a"/><circle class="pulse" cx="333" cy="160" r="9" fill="none" stroke="#ff6b7a" stroke-width="1.6"/><circle class="pulse" cx="333" cy="160" r="9" fill="none" stroke="#ff6b7a" stroke-width="1.2" style="--dl:.9s"/></g>
+      <g><circle cx="200" cy="252" r="4" fill="#ffb547"/><circle class="pulse" cx="200" cy="252" r="7" fill="none" stroke="#ffb547" stroke-width="1.4"/></g>
+    </svg></div>
+    <div class="hud-chip danger" style="left:16px;top:44px">DOLU RİSKİ <b>72%</b> · 18 DƏQ</div>
+    <div class="hud-chip warn" style="right:16px;bottom:44px">SİRENA B-4 <b>AKTİV</b></div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>RADAR SWEEP 3.4s</span><span>ÇAY SƏVİYYƏSİ +0.8m</span></div>
+  </div>
+</section>
+
+<!-- 13 HEAT -->
+<section class="slide" data-i="12">
+  <div>
+    <div class="kicker anim" style="--d:.05s">13 · istilərlə mübarizə</div>
+    <h2 class="anim" style="--d:.12s">+40°C-də <span class="gr">sərin şəhər</span></h2>
+    <p class="lead anim" style="--d:.2s">Yay pikində şəhər yaşamalı qalır: <strong>kondisionerli dayanacaqlar</strong>, kölgəli piyada marşrutları və istiliyi əks etdirən səki örtükləri temperaturu hiss olunan səviyyədə salır.</p>
+    <div class="cards anim" style="--d:.3s">
+      <div class="card"><div class="ic">❄️</div><h3>Sərin dayanacaq</h3><p>Kondisionerli, oturacaqlı, USB-li gözləmə otağı.</p></div>
+      <div class="card"><div class="ic">🌳</div><h3>Kölgəli marşrut</h3><p>Piqada yolları boyu pergola və ağac kölgəsi.</p></div>
+      <div class="card"><div class="ic">🧱</div><h3>Soyuq səki</h3><p>İstiliyi əks etdirən örtük — səth −12°C.</p></div>
+    </div>
+    <div class="stats anim" style="--d:.4s">
+      <div class="stat"><div class="v">−12°C</div><div class="l">SƏKİ SƏTHİ</div></div>
+      <div class="stat"><div class="v">26°C</div><div class="l">DAYANACAQ İÇİ</div></div>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AKHDİ CAM · TERMAL · BULVAR</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="hot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a2a1a"/><stop offset=".6" stop-color="#e08a5a"/><stop offset="1" stop-color="#f2c98a"/></linearGradient></defs>
+      <rect width="400" height="300" fill="url(#hot)"/>
+      <g class="spin" style="--sp:30s"><circle cx="330" cy="56" r="26" fill="#ffdf8a"/><g stroke="#ffdf8a" stroke-width="3" opacity=".8"><line x1="330" y1="14" x2="330" y2="2"/><line x1="330" y1="98" x2="330" y2="110"/><line x1="288" y1="56" x2="276" y2="56"/><line x1="372" y1="56" x2="384" y2="56"/><line x1="300" y1="26" x2="292" y2="18"/><line x1="360" y1="86" x2="368" y2="94"/><line x1="300" y1="86" x2="292" y2="94"/><line x1="360" y1="26" x2="368" y2="18"/></g></g>
+      <rect x="0" y="230" width="400" height="70" fill="#e8d9b8"/>
+      <g class="cool"><path d="M60 236 l0 -14 m-5 5 l5 -5 l5 5" stroke="#bfe9ff" stroke-width="2" fill="none"/><path d="M120 240 l0 -14 m-5 5 l5 -5 l5 5" stroke="#bfe9ff" stroke-width="2" fill="none"/><path d="M180 236 l0 -14 m-5 5 l5 -5 l5 5" stroke="#bfe9ff" stroke-width="2" fill="none"/></g>
+      <g><rect x="40" y="150" width="6" height="80" fill="#5a3a20"/><rect x="150" y="150" width="6" height="80" fill="#5a3a20"/><g fill="#5a3a20"><rect x="34" y="146" width="128" height="6" rx="3"/><rect x="40" y="156" width="116" height="4"/><rect x="46" y="164" width="104" height="4"/></g><ellipse cx="98" cy="238" rx="70" ry="10" fill="#3a2a18" opacity=".45"/></g>
+      <g><rect x="230" y="160" width="80" height="70" rx="8" fill="rgba(10,22,44,.9)" stroke="#38e1ff" stroke-width="1.4"/><rect x="226" y="152" width="88" height="10" rx="5" fill="#2f7fe0"/><text x="252" y="196" font-size="20" fill="#7fd4ff">❄</text><g class="cool"><path d="M244 214 q6 -6 12 0 q6 6 12 0" stroke="#7fd4ff" stroke-width="1.6" fill="none"/><path d="M244 222 q6 -6 12 0 q6 6 12 0" stroke="#7fd4ff" stroke-width="1.6" fill="none"/></g></g>
+      <g><rect x="352" y="140" width="10" height="90" rx="5" fill="#e8eef5"/><rect x="354" y="150" width="6" height="60" fill="#ff6b7a"/><circle cx="357" cy="232" r="8" fill="#ff6b7a"/></g>
+    </svg></div>
+    <div class="hud-chip warn" style="left:16px;top:44px">HAVA <b>+41°C</b></div>
+    <div class="hud-chip good" style="right:16px;bottom:44px">KÖLGƏ <b>+26°C</b> · SƏKİ <b>−12°C</b></div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>TERMAL XƏRİTƏ</span><span>PERGOLA ZONA A</span></div>
+  </div>
+</section>
+
+<!-- 14 WATER MGMT -->
+<section class="slide" data-i="13">
+  <div>
+    <div class="kicker anim" style="--d:.05s">14 · su resursları</div>
+    <h2 class="anim" style="--d:.12s">Qapalı <span class="gr">su dövriyyəsi</span></h2>
+    <p class="lead anim" style="--d:.2s">Ağdam üçün uyğunlaşdırılmış tam dövrə: damdan yığılan yağış suyu anbara, oradan filtrə, oradan <strong>«ağıllı» damcı suvarmaya</strong>. Hər damla iki dəfə işləyir.</p>
+    <ul class="list anim" style="--d:.3s">
+      <li><strong>Yağış yığımı</strong> — dam və səki səthindən kanalizasiyaya yox, anbara</li>
+      <li><strong>Boz su təkrarı</strong> — məişət suyu təmizlənib yaşıllığa</li>
+      <li><strong>Damcı suvarma</strong> — sensor əsaslı, zona-zona idarə</li>
+      <li><strong>İtki nəzarəti</strong> — şəbəkədə sızma 2%-dən aşağı</li>
+    </ul>
+    <div class="stats anim" style="--d:.4s">
+      <div class="stat"><div class="v">2×</div><div class="l">HƏR DAMLA İSTİFADƏ</div></div>
+      <div class="stat"><div class="v">−45%</div><div class="l">ŞƏBƏKƏ YÜKÜ</div></div>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AKHDİ CAM · SU DÖVRƏSİ</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="skyW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a4a6b"/><stop offset="1" stop-color="#6a9ab8"/></linearGradient></defs>
+      <rect width="400" height="300" fill="url(#skyW)"/>
+      <g class="rain" style="--rd:1.3s"><line x1="60" y1="20" x2="56" y2="34" stroke="#bfe9ff" stroke-width="1.6"/><line x1="110" y1="14" x2="106" y2="28" stroke="#bfe9ff" stroke-width="1.6"/><line x1="160" y1="22" x2="156" y2="36" stroke="#bfe9ff" stroke-width="1.6"/></g>
+      <rect x="0" y="240" width="400" height="60" fill="#2a3a28"/>
+      <g><rect x="40" y="120" width="110" height="120" fill="#e8eef5"/><polygon points="30,120 160,120 120,80 70,80" fill="#2a3648"/><rect x="150" y="120" width="6" height="120" fill="#8ba3c4"/></g>
+      <path d="M153 240 L153 258 L210 258" stroke="#38e1ff" stroke-width="3" fill="none" class="dash"/>
+      <g><rect x="210" y="200" width="60" height="70" rx="8" fill="#12283f" stroke="#38e1ff" stroke-width="1.4"/><rect class="level" x="214" y="214" width="52" height="52" rx="4" fill="#1b5e93"/><text x="220" y="194" font-size="8" fill="#8ba3c4" font-family="monospace">ANBAR</text></g>
+      <path d="M270 236 L300 236" stroke="#38e1ff" stroke-width="3" class="dash"/>
+      <circle cx="312" cy="236" r="12" fill="#12283f" stroke="#3ddc97" stroke-width="1.6"/><path d="M306 236 l4 4 l8 -8" stroke="#3ddc97" stroke-width="2" fill="none"/>
+      <path d="M324 236 L352 236 L352 252" stroke="#38e1ff" stroke-width="3" fill="none" class="dash"/>
+      <g id="dripRows"><line x1="330" y1="258" x2="396" y2="258" stroke="#2f7fe0" stroke-width="2"/><g class="rain" style="--rd:1.1s"><circle cx="340" cy="260" r="2" fill="#7fd4ff"/><circle cx="362" cy="260" r="2" fill="#7fd4ff"/><circle cx="384" cy="260" r="2" fill="#7fd4ff"/></g><g fill="#3ddc97"><circle cx="340" cy="276" r="5"/><circle cx="362" cy="276" r="5"/><circle cx="384" cy="276" r="5"/></g></g>
+      <path d="M240 200 C 240 150, 120 150, 96 120" stroke="#3ddc97" stroke-width="2" fill="none" class="dash" opacity=".8"/>
+      <text x="150" y="146" font-size="8" fill="#3ddc97" font-family="monospace">BOZ SU TƏKRARI</text>
+    </svg></div>
+    <div class="hud-chip" style="left:16px;bottom:44px">ANBAR <b>78%</b> · FİLTR OK</div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>DÖVRƏ: QAPALI</span><span>SIZMA 1.8%</span></div>
+  </div>
+</section>
+
+<!-- 15 AUTONOMOUS -->
+<section class="slide" data-i="14">
+  <div>
+    <div class="kicker anim" style="--d:.05s">15 · pilotsuz nəqliyyat</div>
+    <h2 class="anim" style="--d:.12s">Bulvarda <span class="gr">avtonom marşrut</span></h2>
+    <p class="lead anim" style="--d:.2s">İlkin mərhələdə şəhər bulvarı boyunca <strong>pilot avtonom shuttle</strong> işə düşür. Lidar, V2X və «Ağdam OS» nəzarəti ilə — sürücüsüz, amma nəzarətsiz deyil.</p>
+    <div class="cards anim" style="--d:.3s">
+      <div class="card"><div class="ic">🤖</div><h3>L4 shuttle</h3><p>12 sərnişin, kondisionerli, aşağı döşəmə.</p></div>
+      <div class="card"><div class="ic">📶</div><h3>V2X</h3><p>İşıqfor və dayanacaqla canlı danışır.</p></div>
+      <div class="card"><div class="ic">🛡️</div><h3>Uzaq nəzarət</h3><p>Operator istənilən an dayandıra bilər.</p></div>
+    </div>
+    <div class="stats anim" style="--d:.4s">
+      <div class="stat"><div class="v">6.2 km</div><div class="l">PİLOT MARŞRUT</div></div>
+      <div class="stat"><div class="v">0</div><div class="l">SÜRÜCÜ</div></div>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AKHDİ CAM · AVTONOM A-01</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="skyA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2c52"/><stop offset="1" stop-color="#3a7ab8"/></linearGradient>
+      <linearGradient id="lidar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38e1ff" stop-opacity=".45"/><stop offset="1" stop-color="#38e1ff" stop-opacity="0"/></linearGradient></defs>
+      <rect width="400" height="300" fill="url(#skyA)"/>
+      <g fill="#12283f"><rect x="20" y="80" width="46" height="130"/><rect x="330" y="70" width="50" height="140"/></g>
+      <rect x="0" y="210" width="400" height="90" fill="#0c2038"/>
+      <line x1="0" y1="252" x2="400" y2="252" stroke="#ffd97a" stroke-width="2" stroke-dasharray="10 12" class="dash"/>
+      <g class="carR" style="--cd:11s">
+        <polygon points="30,168 74,168 96,208 8,208" fill="url(#lidar)"/>
+        <rect x="10" y="176" width="84" height="40" rx="16" fill="#e8eef5"/>
+        <rect x="18" y="182" width="68" height="16" rx="8" fill="#0e2440"/>
+        <rect x="10" y="200" width="84" height="8" fill="#2f7fe0"/>
+        <circle cx="28" cy="218" r="7" fill="#22344e"/><circle cx="76" cy="218" r="7" fill="#22344e"/>
+        <g class="spin" style="--sp:1.2s"><rect x="46" y="164" width="12" height="6" rx="3" fill="#38e1ff"/></g>
+        <circle cx="52" cy="167" r="3" fill="#38e1ff"/>
+        <text x="30" y="212" font-size="8" fill="#2f7fe0" font-family="monospace">A-01</text>
+      </g>
+      <g><rect x="150" y="150" width="5" height="62" fill="#8ba3c4"/><circle cx="152" cy="146" r="5" fill="#3ddc97"/><circle class="pulse" cx="152" cy="146" r="8" fill="none" stroke="#3ddc97" stroke-width="1.4"/></g>
+      <g><rect x="280" y="150" width="5" height="62" fill="#8ba3c4"/><circle cx="282" cy="146" r="5" fill="#3ddc97"/><circle class="pulse" cx="282" cy="146" r="8" fill="none" stroke="#3ddc97" stroke-width="1.4" style="--dl:1.1s"/></g>
+      <path d="M152 146 C 190 120, 240 120, 282 146" stroke="#3ddc97" stroke-width="1.4" fill="none" class="dash" opacity=".8"/>
+    </svg></div>
+    <div class="hud-chip good" style="left:16px;top:44px">L4 <b>AKTİV</b> · LİDAR 360°</div>
+    <div class="hud-chip" style="right:16px;bottom:44px">V2X <b>BAĞLI</b> · 12 ms</div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>MARŞRUT: BULVAR</span><span>SÜRƏT 28 km/s</span></div>
+  </div>
+</section>
+
+<!-- 16 SPONGE -->
+<section class="slide" data-i="15">
+  <div>
+    <div class="kicker anim" style="--d:.05s">16 · süngər şəhər</div>
+    <h2 class="anim" style="--d:.12s">Şəhər suyu <span class="gr">özünə çəkir</span></h2>
+    <p class="lead anim" style="--d:.2s">Parklar, kanallar və keçirici səthlər leysan zamanı <strong>«süngər» rolunu oynayır</strong> — su səkiyə yığılmır, torpağa hopur, kanala axır, anbara çatır.</p>
+    <ul class="list anim" style="--d:.3s">
+      <li><strong>Keçirici örtük</strong> — səki və meydançalar suyu buraxır</li>
+      <li><strong>Bio-kanallar</strong> — leysan axını parklara yönəlir</li>
+      <li><strong>Yaşıl çökəkliklər</strong> — su müvəqqəti saxlanılır</li>
+      <li><strong>Ağac kölgəsi</strong> — təbii sərinlik və buxarlanma</li>
+    </ul>
+    <div class="stats anim" style="--d:.4s">
+      <div class="stat"><div class="v">85%</div><div class="l">LEYSAN HOPMASI</div></div>
+      <div class="stat"><div class="v">0</div><div class="l">SƏKİ GÖLMƏÇƏSİ</div></div>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AKHDİ CAM · KƏSİK · LEYSAN</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="skyS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2742"/><stop offset="1" stop-color="#4a6a8c"/></linearGradient></defs>
+      <rect width="400" height="300" fill="url(#skyS)"/>
+      <g fill="#2a3a5c"><ellipse cx="110" cy="40" rx="70" ry="20"/><ellipse cx="280" cy="34" rx="80" ry="22"/></g>
+      <g class="rain" style="--rd:1s"><line x1="60" y1="60" x2="56" y2="76" stroke="#7fd4ff" stroke-width="1.8"/><line x1="140" y1="56" x2="136" y2="72" stroke="#7fd4ff" stroke-width="1.8"/><line x1="220" y1="62" x2="216" y2="78" stroke="#7fd4ff" stroke-width="1.8"/><line x1="300" y1="58" x2="296" y2="74" stroke="#7fd4ff" stroke-width="1.8"/></g>
+      <g class="rain" style="--rd:1.15s;--dl:.5s"><line x1="100" y1="60" x2="96" y2="76" stroke="#7fd4ff" stroke-width="1.8"/><line x1="180" y1="56" x2="176" y2="72" stroke="#7fd4ff" stroke-width="1.8"/><line x1="260" y1="62" x2="256" y2="78" stroke="#7fd4ff" stroke-width="1.8"/><line x1="340" y1="58" x2="336" y2="74" stroke="#7fd4ff" stroke-width="1.8"/></g>
+      <rect x="0" y="150" width="400" height="34" fill="#2e7d4f"/>
+      <rect x="0" y="184" width="400" height="40" fill="#3a2a18"/>
+      <rect x="0" y="224" width="400" height="76" fill="#2a1e10"/>
+      <g fill="#1b5e93" opacity=".8"><circle cx="60" cy="246" r="5"/><circle cx="120" cy="262" r="6"/><circle cx="200" cy="250" r="5"/><circle cx="280" cy="266" r="6"/><circle cx="340" cy="248" r="5"/></g>
+      <g stroke="#38e1ff" stroke-width="2" fill="none" class="dash"><path d="M80 150 l0 60 m-6 -8 l6 8 l6 -8"/><path d="M200 150 l0 70 m-6 -8 l6 8 l6 -8"/><path d="M320 150 l0 60 m-6 -8 l6 8 l6 -8"/></g>
+      <path d="M0 168 C 90 160, 150 176, 400 164" stroke="#1b5e93" stroke-width="12" fill="none"/>
+      <path d="M0 168 C 90 160, 150 176, 400 164" stroke="#7fd4ff" stroke-width="2" fill="none" class="dash"/>
+      <g><rect x="52" y="112" width="6" height="40" fill="#6a4218"/><circle cx="55" cy="104" r="20" fill="#2e7d4f"/><circle cx="44" cy="96" r="12" fill="#37945e"/></g>
+      <g><rect x="292" y="108" width="6" height="44" fill="#6a4218"/><circle cx="295" cy="98" r="22" fill="#2e7d4f"/><circle cx="308" cy="90" r="12" fill="#37945e"/></g>
+    </svg></div>
+    <div class="hud-chip good" style="left:16px;bottom:44px">HOPMA <b>85%</b> · AXIN KANALA</div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>LEYSAN 32 mm/saat</span><span>SÜNGƏR QAT AKTİV</span></div>
+  </div>
+</section>
+
+<!-- 17 BIKE -->
+<section class="slide" data-i="16">
+  <div>
+    <div class="kicker anim" style="--d:.05s">17 · velo və skuter</div>
+    <h2 class="anim" style="--d:.12s">Yayda kölgə, <span class="gr">qışda buzsuz</span></h2>
+    <p class="lead anim" style="--d:.2s">Velosiped və skuter zolaqları il boyu işləyir: yayda marşrut boyu <strong>kölgəliklər</strong>, qışda isə <strong>buzlaşmaya qarşı xüsusi emal</strong> və qızdırılan kritik hissələr.</p>
+    <div class="cards anim" style="--d:.3s">
+      <div class="card"><div class="ic">☀️</div><h3>Yay rejimi</h3><p>Pergola kölgəsi, su içmə nöqtələri, sərin örtük.</p></div>
+      <div class="card"><div class="ic">❄️</div><h3>Qış rejimi</h3><p>Anti-buz emal, qızdırılan keçidlər, duzlama robotu.</p></div>
+      <div class="card"><div class="ic">🛴</div><h3>Paylaşımlı</h3><p>Skuter və velo eyni stansiyada, tək tətbiq.</p></div>
+    </div>
+    <div class="stats anim" style="--d:.4s">
+      <div class="stat"><div class="v">42 km</div><div class="l">ZOLAQ ŞƏBƏKƏSİ</div></div>
+      <div class="stat"><div class="v">365</div><div class="l">GÜN İSTİFADƏ</div></div>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AKHDİ CAM · ZOLAQ · İKİ MÖVSÜM</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="sum" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e08a5a"/><stop offset="1" stop-color="#f2c98a"/></linearGradient>
+      <linearGradient id="win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3a5c"/><stop offset="1" stop-color="#8ba3c4"/></linearGradient></defs>
+      <rect x="0" width="200" height="300" fill="url(#sum)"/>
+      <rect x="200" width="200" height="300" fill="url(#win)"/>
+      <line x1="200" y1="0" x2="200" y2="300" stroke="#e6eefb" stroke-width="1.4" stroke-dasharray="4 6" opacity=".6"/>
+      <circle cx="60" cy="50" r="18" fill="#ffdf8a"/>
+      <g fill="#5a3a20"><rect x="20" y="140" width="5" height="70"/><rect x="90" y="140" width="5" height="70"/><rect x="160" y="140" width="5" height="70"/><rect x="14" y="136" width="158" height="6" rx="3"/><rect x="20" y="146" width="146" height="4"/><rect x="26" y="154" width="134" height="4"/></g>
+      <ellipse cx="95" cy="216" rx="80" ry="8" fill="#3a2a18" opacity=".4"/>
+      <rect x="0" y="220" width="200" height="80" fill="#2e7d4f"/>
+      <rect x="0" y="238" width="200" height="26" fill="#37945e"/>
+      <g class="carR" style="--cd:7s"><circle cx="20" cy="252" r="7" fill="none" stroke="#22344e" stroke-width="2.4"/><circle cx="44" cy="252" r="7" fill="none" stroke="#22344e" stroke-width="2.4"/><path d="M20 252 l10 -14 l14 0 M30 238 l-4 14 M44 252 l-6 -16" stroke="#22344e" stroke-width="2.4" fill="none"/><circle cx="32" cy="228" r="5" fill="#22344e"/></g>
+      <g class="rain" style="--rd:2.2s"><circle cx="240" cy="30" r="2.4" fill="#fff"/><circle cx="290" cy="20" r="2" fill="#fff"/><circle cx="340" cy="34" r="2.4" fill="#fff"/></g>
+      <g class="rain" style="--rd:2.6s;--dl:.8s"><circle cx="260" cy="26" r="2" fill="#fff"/><circle cx="310" cy="30" r="2.4" fill="#fff"/><circle cx="370" cy="22" r="2" fill="#fff"/></g>
+      <rect x="200" y="220" width="200" height="80" fill="#5a6a84"/>
+      <rect x="200" y="238" width="200" height="26" fill="#6a7a94"/>
+      <rect class="cool" x="200" y="236" width="200" height="30" fill="#38e1ff" opacity=".3"/>
+      <g class="carR" style="--cd:8s;--dl:2s"><circle cx="220" cy="252" r="6" fill="#22344e"/><circle cx="244" cy="252" r="6" fill="#22344e"/><line x1="220" y1="252" x2="230" y2="234" stroke="#38e1ff" stroke-width="3"/><line x1="230" y1="234" x2="244" y2="252" stroke="#38e1ff" stroke-width="2"/><rect x="226" y="230" width="10" height="4" rx="2" fill="#22344e"/></g>
+      <text x="20" y="290" font-size="9" fill="#1d4a2c" font-family="monospace">YAY · KÖLGƏ</text>
+      <text x="220" y="290" font-size="9" fill="#12283f" font-family="monospace">QIŞ · ANTİ-BUZ</text>
+    </svg></div>
+    <div class="hud-chip warn" style="left:16px;top:44px">YAY <b>+38°C</b> · KÖLGƏ −9°C</div>
+    <div class="hud-chip" style="right:16px;top:44px">QIŞ <b>−3°C</b> · BUZ 0%</div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>ZOLAQ V-07</span><span>EMAL: AKTİV</span></div>
+  </div>
+</section>
+
+<!-- 18 BATTERY -->
+<section class="slide" data-i="17">
+  <div>
+    <div class="kicker anim" style="--d:.05s">18 · enerji saxlama</div>
+    <h2 class="anim" style="--d:.12s">Sənaye <span class="gr">batareyaları</span></h2>
+    <p class="lead anim" style="--d:.2s">«Günəş + Külək» hibridini gücləndirən <strong>istilik şəbəkələri və enerji toplayıcıları</strong>: gündüz artıq enerji saxlanılır, axşam pikində şəbəkəyə qayıdır.</p>
+    <ul class="list anim" style="--d:.3s">
+      <li><strong>Konteyner batareyalar</strong> — modul-modul genişlənən park</li>
+      <li><strong>İstilik toplayıcıları</strong> — yay istiliyi qış istiliyinə</li>
+      <li><strong>Pik azaltma</strong> — axşam yükü batareyadan ödənilir</li>
+      <li><strong>Ada rejimi</strong> — şəbəkə qəzasında özünü saxlayır</li>
+    </ul>
+    <div class="stats anim" style="--d:.4s">
+      <div class="stat"><div class="v">12 MWh</div><div class="l">SAXLAMA TUTUMU</div></div>
+      <div class="stat"><div class="v">6 saat</div><div class="l">PİK ÖRTMƏ</div></div>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AKHDİ CAM · BATAREYA PARKI</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="skyB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1440"/><stop offset="1" stop-color="#4a3a7a"/></linearGradient></defs>
+      <rect width="400" height="300" fill="url(#skyB)"/>
+      <circle cx="50" cy="50" r="16" fill="#ffd98a"/>
+      <g transform="translate(340 60) scale(.5)"><rect x="-2.4" y="-60" width="4.8" height="62" fill="#e8eef5"/><g class="blades" style="--sp:4s"><g transform="translate(0 -60)"><path d="M0 0 L3 -30 L-3 -30 Z" fill="#f4f8fc"/><path d="M0 0 L3 -30 L-3 -30 Z" fill="#f4f8fc" transform="rotate(120)"/><path d="M0 0 L3 -30 L-3 -30 Z" fill="#f4f8fc" transform="rotate(240)"/></g></g></g>
+      <rect x="0" y="240" width="400" height="60" fill="#0c2038"/>
+      <path d="M50 66 C 60 140, 90 170, 120 190" stroke="#ffc46b" stroke-width="2.4" fill="none" class="dash"/>
+      <path d="M340 70 C 330 140, 300 170, 280 190" stroke="#7fd4ff" stroke-width="2.4" fill="none" class="dash"/>
+      <g id="batts">
+        <g><rect x="90" y="180" width="60" height="60" rx="6" fill="#12283f" stroke="#ffc46b" stroke-width="1.4"/><rect class="charge" x="96" y="188" width="48" height="46" rx="3" fill="#ffc46b" opacity=".85"/></g>
+        <g><rect x="170" y="180" width="60" height="60" rx="6" fill="#12283f" stroke="#3ddc97" stroke-width="1.4"/><rect class="charge" x="176" y="188" width="48" height="46" rx="3" fill="#3ddc97" opacity=".85" style="--dl:.7s"/></g>
+        <g><rect x="250" y="180" width="60" height="60" rx="6" fill="#12283f" stroke="#7fd4ff" stroke-width="1.4"/><rect class="charge" x="256" y="188" width="48" height="46" rx="3" fill="#7fd4ff" opacity=".85" style="--dl:1.4s"/></g>
+      </g>
+      <path d="M310 210 L352 210 L352 240" stroke="#3ddc97" stroke-width="2.4" fill="none" class="dash"/>
+      <g stroke="#8ba3c4" stroke-width="2" fill="none"><path d="M352 240 l-14 30 m14 -30 l14 30 m-24 -12 l20 0 m-26 12 l32 0"/></g>
+      <text x="96" y="172" font-size="8" fill="#ffc46b" font-family="monospace">B-01</text>
+      <text x="176" y="172" font-size="8" fill="#3ddc97" font-family="monospace">B-02</text>
+      <text x="256" y="172" font-size="8" fill="#7fd4ff" font-family="monospace">B-03</text>
+    </svg></div>
+    <div class="hud-chip good" style="left:16px;bottom:44px">DOLULUQ <b>82%</b> · 12 MWh</div>
+    <div class="hud-chip" style="right:16px;top:44px">PİK ÖRTMƏ <b>6 saat</b></div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>HİBRİD: GÜNƏŞ+KÜLƏK+BATEREYA</span><span>ADA REJİMİ HAZIR</span></div>
+  </div>
+</section>
+
+<!-- 19 DIGITAL TWIN -->
+<section class="slide" data-i="18">
+  <div>
+    <div class="kicker anim" style="--d:.05s">19 · rəqəmsal əkiz</div>
+    <h2 class="anim" style="--d:.12s">Açıq data, <span class="gr">canlı model</span></h2>
+    <p class="lead anim" style="--d:.2s">İnvestorlar və startaplar üçün şəhərin <strong>real vaxt rəqəmsal modeli</strong>: hər sensor, hər axın, hər enerji vahidi API-dən oxunur. Şəhər üzərində təcrübə — riski sıfır.</p>
+    <div class="cards anim" style="--d:.3s">
+      <div class="card"><div class="ic">🧬</div><h3>Canlı əkiz</h3><p>Fiziki şəhərlə saniyə-saniyə sinxron.</p></div>
+      <div class="card"><div class="ic">🔌</div><h3>Açıq API</h3><p>Startaplar üçün sənədləşdirilmiş giriş.</p></div>
+      <div class="card"><div class="ic">🧪</div><h3>Ssimulyasiya</h3><p>Yeni marşrut və ya şəbəkə — əvvəl modeldə sına.</p></div>
+    </div>
+    <div class="stats anim" style="--d:.4s">
+      <div class="stat"><div class="v">120+</div><div class="l">AÇIQ DATA SET</div></div>
+      <div class="stat"><div class="v">1 san</div><div class="l">SİNXRON GECİKMƏ</div></div>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AĞDAM OS · DIGITAL TWIN</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <rect width="400" height="300" fill="#070d20"/>
+      <g stroke="#38e1ff" stroke-width="1" fill="none" opacity=".8">
+        <path d="M60 200 l30 -14 l30 14 l0 40 l-30 14 l-30 -14 Z"/><path d="M90 186 l0 40 m-30 -26 l30 14 l30 -14"/>
+        <path d="M150 170 l34 -16 l34 16 l0 52 l-34 16 l-34 -16 Z"/><path d="M184 154 l0 52 m-34 -36 l34 16 l34 -16"/>
+        <path d="M250 190 l28 -13 l28 13 l0 36 l-28 13 l-28 -13 Z"/><path d="M278 177 l0 36 m-28 -23 l28 13 l28 -13"/>
+        <path d="M320 160 l26 -12 l26 12 l0 44 l-26 12 l-26 -12 Z"/><path d="M346 148 l0 44 m-26 -32 l26 12 l26 -12"/>
+      </g>
+      <g stroke="#9d7bff" stroke-width=".8" fill="none" opacity=".6"><path d="M40 250 L380 250 M40 262 L380 262 M40 274 L380 274"/><path d="M60 244 L120 280 M140 244 L200 280 M220 244 L280 280 M300 244 L360 280"/></g>
+      <g fill="#38e1ff"><circle cx="90" cy="186" r="3"/><circle cx="184" cy="154" r="3"/><circle cx="278" cy="177" r="3"/><circle cx="346" cy="148" r="3"/></g>
+      <circle class="pulse" cx="90" cy="186" r="6" fill="none" stroke="#38e1ff" stroke-width="1.2"/>
+      <circle class="pulse" cx="184" cy="154" r="6" fill="none" stroke="#9d7bff" stroke-width="1.2" style="--dl:.8s"/>
+      <circle class="pulse" cx="278" cy="177" r="6" fill="none" stroke="#38e1ff" stroke-width="1.2" style="--dl:1.6s"/>
+      <path d="M90 186 L184 154 L278 177 L346 148" stroke="#9d7bff" stroke-width="1.2" fill="none" class="dash"/>
+      <rect class="sweep" x="30" y="60" width="340" height="22" fill="url(#scanline)"/>
+      <g font-family="monospace" font-size="9" fill="#8ba3c4"><text x="40" y="60">GET /api/v1/twin/energy → 200</text><text x="40" y="76">GET /api/v1/twin/traffic → 200</text><text x="40" y="92" fill="#3ddc97">WS /stream · 10 248 sensor canlı</text></g>
+    </svg></div>
+    <div class="hud-chip" style="left:16px;bottom:44px">SİNXRON <b>1 san</b> · 120 DATA SET</div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>MODEL v4.2 · CANLI</span><span>AÇIQ LİSENZİYA</span></div>
+  </div>
+</section>
+
+<!-- 20 RESILIENCE -->
+<section class="slide" data-i="19">
+  <div>
+    <div class="kicker anim" style="--d:.05s">20 · böhran davamlılığı</div>
+    <h2 class="anim" style="--d:.12s">Qəza olsa da, <span class="gr">şəhər işləyir</span></h2>
+    <p class="lead anim" style="--d:.2s">Enerji şəbəkəsindəki qəzalara qarşı <strong>ehtiyat ssenarilər</strong> və fövqəladə halların idarə olunması: ada rejimi, ehtiyat xətlər, drills və canlı vəziyyət xəritəsi.</p>
+    <ul class="list anim" style="--d:.3s">
+      <li><strong>N+1 şəbəkə</strong> — hər kritik qovşağın ehtiyatı var</li>
+      <li><strong>Ada rejimi</strong> — batareya parkı məhəlləni saxlayır</li>
+      <li><strong>Avtomatik keçid</strong> — qəzadan ehtiyata 0.4 saniyə</li>
+      <li><strong>Rüblük drill</strong> — ssenarilər real məşqlə yoxlanır</li>
+    </ul>
+    <div class="stats anim" style="--d:.4s">
+      <div class="stat"><div class="v">0.4 san</div><div class="l">KEÇİD VAXTI</div></div>
+      <div class="stat"><div class="v">N+1</div><div class="l">KRİTİK QOVŞAQLAR</div></div>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AĞDAM OS · EHTİYAT SXEM</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <rect width="400" height="300" fill="#070d20"/>
+      <g stroke="#5a7194" stroke-width="1" opacity=".4"><path d="M0 60 H400 M0 120 H400 M0 180 H400 M0 240 H400 M80 0 V300 M160 0 V300 M240 0 V300 M320 0 V300"/></g>
+      <rect x="30" y="120" width="50" height="60" rx="6" fill="#12283f" stroke="#8ba3c4" stroke-width="1.4"/><text x="40" y="155" font-size="9" fill="#8ba3c4" font-family="monospace">SRC</text>
+      <path d="M80 150 L170 150" stroke="#ff6b7a" stroke-width="3" class="tw" style="--td:1.2s"/>
+      <g stroke="#ff6b7a" stroke-width="3"><line x1="120" y1="142" x2="132" y2="158"/><line x1="132" y1="142" x2="120" y2="158"/></g>
+      <path d="M80 160 C 120 210, 150 210, 190 170" stroke="#3ddc97" stroke-width="3" fill="none" class="dash"/>
+      <rect x="170" y="120" width="60" height="60" rx="6" fill="#12283f" stroke="#3ddc97" stroke-width="1.6"/><text x="180" y="155" font-size="9" fill="#3ddc97" font-family="monospace">HUB</text>
+      <circle class="pulse" cx="200" cy="150" r="10" fill="none" stroke="#3ddc97" stroke-width="1.4"/>
+      <path d="M230 150 L300 150" stroke="#3ddc97" stroke-width="3" class="dash"/>
+      <g fill="#12283f" stroke="#3ddc97" stroke-width="1.2"><rect x="300" y="110" width="40" height="34" rx="4"/><rect x="300" y="156" width="40" height="34" rx="4"/><rect x="350" y="132" width="34" height="34" rx="4"/></g>
+      <g fill="#ffd97a"><rect class="tw" x="306" y="118" width="6" height="6" style="--td:2.4s"/><rect class="tw" x="318" y="118" width="6" height="6" style="--td:3.1s;--dl:.4s"/><rect class="tw" x="306" y="164" width="6" height="6" style="--td:2.8s;--dl:.8s"/><rect class="tw" x="356" y="140" width="6" height="6" style="--td:3.4s;--dl:1.2s"/></g>
+      <g><rect x="170" y="220" width="60" height="40" rx="6" fill="#12283f" stroke="#ffc46b" stroke-width="1.4"/><rect class="charge" x="176" y="226" width="48" height="28" fill="#ffc46b" opacity=".8"/><path d="M200 220 L200 180" stroke="#ffc46b" stroke-width="2.4" class="dash"/></g>
+      <text x="176" y="276" font-size="8" fill="#ffc46b" font-family="monospace">ADA REJİMİ</text>
+    </svg></div>
+    <div class="hud-chip danger" style="left:16px;top:44px">ƏSAS XƏTT <b>QƏZA</b></div>
+    <div class="hud-chip good" style="right:16px;bottom:44px">EHTİYAT <b>0.4 san</b> · YÜK 100%</div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>SSENARİ: F-03</span><span>DRILL: KEÇƏN RÜB</span></div>
+  </div>
+</section>
+
+<!-- 21 CAMPUS -->
+<section class="slide" data-i="20">
+  <div>
+    <div class="kicker anim" style="--d:.05s">21 · təhsil və innovasiya</div>
+    <h2 class="anim" style="--d:.12s">Kampus və <span class="gr">rəqəmsal mərkəz</span></h2>
+    <p class="lead anim" style="--d:.2s">«Gənc arxeoloqlar» laboratoriyalarının yaxınlığında <strong>universitet kampusu və rəqəmsal mərkəz</strong>: tarixi qazanlar laboratoriyada, startaplar isə qonşu qanadda kod yazır.</p>
+    <div class="cards anim" style="--d:.3s">
+      <div class="card"><div class="ic">🎓</div><h3>Kampus</h3><p>Arxeologiya, data, enerji mühəndisliyi.</p></div>
+      <div class="card"><div class="ic">🏺</div><h3>Gənc arxeoloqlar</h3><p>Qazıntı sahəsi birbaşa laboratoriyaya bağlı.</p></div>
+      <div class="card"><div class="ic">🚀</div><h3>Startap qanadı</h3><p>Açıq API üzərində məhsul quran komandalar.</p></div>
+    </div>
+    <div class="stats anim" style="--d:.4s">
+      <div class="stat"><div class="v">1 200</div><div class="l">TƏLƏBƏ · İLK FAZA</div></div>
+      <div class="stat"><div class="v">24</div><div class="l">LABORATORİYA</div></div>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AKHDİ CAM · KAMPUS</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="skyC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3a6b"/><stop offset="1" stop-color="#8fb4d8"/></linearGradient></defs>
+      <rect width="400" height="300" fill="url(#skyC)"/>
+      <rect x="0" y="240" width="400" height="60" fill="#2e7d4f"/>
+      <g><rect x="60" y="120" width="150" height="120" rx="6" fill="#12283f" stroke="#9d7bff" stroke-width="1.4"/><g fill="#7fd4ff"><rect class="tw" x="72" y="132" width="20" height="14" style="--td:3s"/><rect class="tw" x="100" y="132" width="20" height="14" style="--td:2.6s;--dl:.5s"/><rect class="tw" x="128" y="132" width="20" height="14" style="--td:3.4s;--dl:1s"/><rect class="tw" x="156" y="132" width="20" height="14" style="--td:2.9s;--dl:1.5s"/><rect class="tw" x="72" y="158" width="20" height="14" style="--td:3.2s;--dl:.8s"/><rect class="tw" x="128" y="158" width="20" height="14" style="--td:2.7s;--dl:.2s"/><rect class="tw" x="156" y="158" width="20" height="14" style="--td:3.6s;--dl:1.2s"/></g><rect x="118" y="200" width="34" height="40" fill="#0e2440"/><text x="76" y="216" font-size="9" fill="#9d7bff" font-family="monospace">KAMPUS</text></g>
+      <g><rect x="240" y="180" width="110" height="60" rx="6" fill="#3a2a18" stroke="#ffc46b" stroke-width="1.2"/><g stroke="#ffc46b" stroke-width=".8" opacity=".7"><path d="M250 190 h90 M250 205 h90 M250 220 h90 M265 185 v50 M295 185 v50 M325 185 v50"/></g><rect class="sweep" x="240" y="176" width="110" height="14" fill="url(#scanline)"/><circle cx="280" cy="212" r="4" fill="#ffc46b"/><circle cx="312" cy="198" r="3" fill="#e8d9b8"/><text x="248" y="172" font-size="8" fill="#ffc46b" font-family="monospace">QAZINTI SAHƏSİ</text></g>
+      <path d="M210 180 L240 200" stroke="#9d7bff" stroke-width="1.6" class="dash"/>
+      <g class="bob"><rect x="300" y="70" width="24" height="9" rx="4" fill="#22344e"/><ellipse class="rotor" cx="297" cy="68" rx="10" ry="2.4" fill="#bfe9ff"/><ellipse class="rotor" cx="327" cy="68" rx="10" ry="2.4" fill="#bfe9ff"/><circle cx="312" cy="77" r="2.4" fill="#38e1ff"/></g>
+      <g class="spin" style="--sp:8s"><g transform="translate(40 60)" stroke="#9d7bff" stroke-width="1.6" fill="none"><ellipse rx="16" ry="6"/><ellipse rx="16" ry="6" transform="rotate(60)"/><ellipse rx="16" ry="6" transform="rotate(120)"/><circle r="3" fill="#9d7bff"/></g></g>
+      <g fill="#22344e"><circle cx="230" cy="252" r="4"/><circle cx="244" cy="256" r="4"/><circle cx="222" cy="260" r="4"/></g>
+    </svg></div>
+    <div class="hud-chip" style="left:16px;bottom:44px">LAB <b>24</b> · STARTAP <b>18</b></div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>KAMPUS FAZA-1</span><span>ARXEO-LAB BAĞLI</span></div>
+  </div>
+</section>
+
+<!-- 22 GREEN CORRIDORS -->
+<section class="slide" data-i="21">
+  <div>
+    <div class="kicker anim" style="--d:.05s">22 · yaşıl dəhlizlər</div>
+    <h2 class="anim" style="--d:.12s">Mərkəzə <span class="gr">sərinlik dəhlizləri</span></h2>
+    <p class="lead anim" style="--d:.2s">Špilberk və Lužánky nümunəsindəki kimi, şəhərin mərkəzinə uzanan <strong>park zolaqları</strong> Ağdam üçün təbii sərinlik dəhlizləri yaradır — külək və kölgə mərkəzə axır.</p>
+    <ul class="list anim" style="--d:.3s">
+      <li><strong>4 radial dəhliz</strong> — kənardan mərkəzə yaşıl zolaq</li>
+      <li><strong>Sərin hava axını</strong> — axşam küləyi dəhlizlə yönəlir</li>
+      <li><strong>Ağac örtüyü</strong> — dəhliz boyu kəsintisiz kölgə</li>
+      <li><strong>Mərkəz effekti</strong> — istilik adası 3°C zəifləyir</li>
+    </ul>
+    <div class="stats anim" style="--d:.4s">
+      <div class="stat"><div class="v">−3°C</div><div class="l">MƏRKƏZ İSTİLİK ADASI</div></div>
+      <div class="stat"><div class="v">4</div><div class="l">RADIAL DƏHLİZ</div></div>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AKHDİ CAM · DƏHLİZ XƏRİTƏSİ</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <rect width="400" height="300" fill="#08132a"/>
+      <g fill="#16324f" opacity=".8"><rect x="20" y="20" width="60" height="40"/><rect x="320" y="20" width="60" height="40"/><rect x="20" y="240" width="60" height="40"/><rect x="320" y="240" width="60" height="40"/><rect x="120" y="30" width="50" height="30"/><rect x="230" y="30" width="50" height="30"/><rect x="120" y="240" width="50" height="30"/><rect x="230" y="240" width="50" height="30"/></g>
+      <g fill="#1d6b3c"><path d="M200 150 L20 30 L60 20 L210 140 Z"/><path d="M200 150 L380 30 L340 20 L190 140 Z"/><path d="M200 150 L20 270 L60 280 L210 160 Z"/><path d="M200 150 L380 270 L340 280 L190 160 Z"/></g>
+      <g fill="#2e7d4f"><path d="M200 150 L40 34 L52 28 L206 144 Z"/><path d="M200 150 L360 34 L348 28 L194 144 Z"/><path d="M200 150 L40 266 L52 272 L206 156 Z"/><path d="M200 150 L360 266 L348 272 L194 156 Z"/></g>
+      <g stroke="#7fd4ff" stroke-width="2" fill="none" class="dash"><path d="M50 34 L196 146"/><path d="M350 34 L204 146"/><path d="M50 266 L196 154"/><path d="M350 266 L204 154"/></g>
+      <circle cx="200" cy="150" r="26" fill="#12283f" stroke="#3ddc97" stroke-width="1.6"/>
+      <circle class="pulse" cx="200" cy="150" r="26" fill="none" stroke="#3ddc97" stroke-width="1.4"/>
+      <text x="182" y="154" font-size="9" fill="#3ddc97" font-family="monospace">27°C</text>
+      <ellipse class="mist" cx="120" cy="90" rx="50" ry="10" fill="#bfe9ff" opacity=".14"/>
+      <ellipse class="mist" cx="280" cy="210" rx="50" ry="10" fill="#bfe9ff" opacity=".14" style="animation-delay:4s"/>
+      <text x="30" y="16" font-size="8" fill="#ff6b7a" font-family="monospace">KƏNAR 34°C</text>
+      <text x="300" y="294" font-size="8" fill="#ff6b7a" font-family="monospace">KƏNAR 34°C</text>
+    </svg></div>
+    <div class="hud-chip good" style="left:16px;bottom:44px">MƏRKƏZ <b>27°C</b> · KƏNAR 34°C</div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>ŠPILBERK / LUŽÁNKY NÜMUNƏSİ</span><span>AXIN: MƏRKƏZƏ</span></div>
+  </div>
+</section>
+
+<!-- 23 WATER SECURITY -->
+<section class="slide" data-i="22">
+  <div>
+    <div class="kicker anim" style="--d:.05s">23 · su təminatı</div>
+    <h2 class="anim" style="--d:.12s">Quraqlığa <span class="gr">90 gün ehtiyat</span></h2>
+    <p class="lead anim" style="--d:.2s">Quraqlıq əsas təhdiddir. Ona görə su təminatı üç qatlıdır: <strong>yağış yığımı, yeraltı rezervuarlar və təkrar emal</strong> — şəhər susuz qalmır, heç vaxt.</p>
+    <div class="cards anim" style="--d:.3s">
+      <div class="card"><div class="ic">🌧️</div><h3>Yağış yığımı</h3><p>Dam, səki və meydançalardan mövsümlük yığım.</p></div>
+      <div class="card"><div class="ic">🏞️</div><h3>Yeraltı rezervuar</h3><p>Buxarlanmayan, qorunan strateji ehtiyat.</p></div>
+      <div class="card"><div class="ic">♻️</div><h3>Təkrar emal</h3><p>Boz və çirkab suyu texniki və yaşıllıq suyuna.</p></div>
+    </div>
+    <div class="stats anim" style="--d:.4s">
+      <div class="stat"><div class="v">90 gün</div><div class="l">QURAQLIQ EHTİYATI</div></div>
+      <div class="stat"><div class="v">3 qat</div><div class="l">MƏNBƏ ÇEŞİDLİLİYİ</div></div>
+    </div>
+  </div>
+  <div class="viewport anim" style="--d:.25s">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="vp-bar"><span class="rec"><i></i>AKHDİ CAM · YERALTI REZERVUAR</span><span class="vp-time">--:--:--</span></div>
+    <div class="scene"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="skyR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a4a6b"/><stop offset="1" stop-color="#7aa0b8"/></linearGradient></defs>
+      <rect width="400" height="120" fill="url(#skyR)"/>
+      <rect x="0" y="120" width="400" height="180" fill="#3a2a18"/>
+      <rect x="0" y="120" width="180" height="14" fill="#8a6a42"/>
+      <g stroke="#5a3a20" stroke-width="1.6" fill="none"><path d="M20 126 l14 6 l-6 8 M60 124 l10 8 l-8 6 M110 126 l12 6 l-4 8 M150 124 l10 8"/></g>
+      <rect x="180" y="120" width="220" height="14" fill="#2e7d4f"/>
+      <g class="rain" style="--rd:1.4s"><line x1="220" y1="20" x2="216" y2="34" stroke="#bfe9ff" stroke-width="1.6"/><line x1="280" y1="14" x2="276" y2="28" stroke="#bfe9ff" stroke-width="1.6"/><line x1="340" y1="22" x2="336" y2="36" stroke="#bfe9ff" stroke-width="1.6"/></g>
+      <path d="M240 120 L240 160 M300 120 L300 160 M360 120 L360 160" stroke="#38e1ff" stroke-width="2.4" class="dash"/>
+      <g><rect x="60" y="170" width="280" height="100" rx="12" fill="#12283f" stroke="#38e1ff" stroke-width="1.6"/><rect class="level" x="66" y="180" width="268" height="84" rx="8" fill="#1b5e93"/><path d="M66 196 q 34 -8 68 0 t 68 0 t 68 0 t 64 0" stroke="#7fd4ff" stroke-width="2" fill="none" class="dash"/><text x="76" y="164" font-size="9" fill="#8ba3c4" font-family="monospace">YERALTI REZERVUAR · R-01</text></g>
+      <path d="M340 220 C 380 220, 380 160, 360 132" stroke="#3ddc97" stroke-width="2.4" fill="none" class="dash"/>
+      <text x="330" y="290" font-size="8" fill="#3ddc97" font-family="monospace">TƏKRAR EMAL DÖVRƏSİ</text>
+      <g fill="#3ddc97"><circle cx="220" cy="112" r="5"/><circle cx="260" cy="110" r="6"/><circle cx="310" cy="112" r="5"/></g>
+    </svg></div>
+    <div class="hud-chip good" style="left:16px;bottom:44px">REZERVUAR <b>78%</b> · 90 GÜN</div>
+    <div class="hud-chip warn" style="right:16px;top:44px">QURAQLIQ RİSKİ <b>ORTA</b></div>
+    <div class="vp-scan"></div>
+    <div class="vp-cap"><span>STRATEJİ EHTİYAT</span><span>BUXTARLANMA ≈ 0</span></div>
+  </div>
+</section>
+
+<!-- 24 THANKS -->
+<section class="slide center thanks" data-i="23">
+  <div style="max-width:760px">
+    <div class="kicker anim" style="--d:.05s">son · təşəkkür</div>
+    <h1 class="anim" style="--d:.12s">Təşəkkür <span class="gr">edirəm!</span></h1>
+    <p class="lead anim" style="--d:.2s;margin:0 auto">Ağdam 2040 — keçmişin yaddaşı, gələcəyin texnologiyası. <strong>Birlikdə quraq.</strong></p>
+    <div class="qrrow anim" style="--d:.35s">
+      <div class="qrbox"><canvas id="qr" width="25" height="25"></canvas></div>
+      <div class="contact">
+        <div class="k">LAYİHƏ</div><div class="v">Ağdam 2040</div>
+        <div class="k">BƏLƏDÇİ</div><div class="v a">AKHDİ · AKHDAM AI</div>
+        <div class="k">DEMO</div><div class="v">agdam2040.az</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<nav class="dots" id="dots" aria-label="slaydlar"></nav>
+
+<footer class="hud-bottom">
+  <div class="hints">
+    <span><kbd>←</kbd> <kbd>→</kbd> slaydlar</span>
+    <span><kbd>O</kbd> icmal</span>
+    <span><kbd>F</kbd> tam ekran</span>
+    <span><kbd>M</kbd> səs</span>
+    <span><kbd>Home</kbd>/<kbd>End</kbd></span>
+  </div>
+  <div class="navbtns">
+    <span class="lbl" id="secLbl">giriş</span>
+    <button class="arrow" id="prevBtn" aria-label="əvvəlki">←</button>
+    <button class="arrow" id="nextBtn" aria-label="sonrakı">→</button>
+  </div>
+</footer>
+
+<canvas id="robotCanvas"></canvas>
+
+<div id="cssRobot"><div class="fl">
+  <div class="cr-head"><div class="cr-crown"></div><div class="cr-ear l"></div><div class="cr-ear r"></div>
+    <div class="cr-face"><div class="cr-brow l"></div><div class="cr-brow r"></div><div class="cr-eye l"></div><div class="cr-eye r"></div><div class="cr-mouth"></div></div>
+  </div>
+  <div class="cr-collar"></div><div class="cr-body"></div>
+  <div class="cr-arm l"></div><div class="cr-arm r"></div>
+  <div class="cr-waist"></div><div class="cr-pod"></div><div class="cr-jet"></div>
+</div></div>
+
+<div id="robotHit" title="AKHDİ ilə salamlaş"></div>
+<div id="bubble"></div>
+
+<div id="overview">
+  <h3>~/agdam2040 · BÜTÜN SLAYDLAR · <span style="color:var(--dim)">Esc — bağla</span></h3>
+  <div class="ov-grid" id="ovGrid"></div>
+</div>
+<button class="icon-btn" id="ovClose" style="display:none" aria-label="bağla"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+
+<script type="module">
+/* ================= META ================= */
+const META=[
+ {t:'Giriş',sec:'giriş',acc:'#4da3ff',acc2:'#38e1ff',d:'Ağdam 2040 və bələdçi AKHDİ',pos:[.79,.52,.60],say:'Salam! Mən AKHDİ — AKHDAM + AI. Sizin bələdçinizəm! 🤖'},
+ {t:'Master plan',sec:'master-plan',acc:'#38e1ff',acc2:'#7fd4ff',d:'Rəqəmsal əkiz və sensor şəbəkəsi',pos:[.885,.20,.40],say:'Yuxarıdan hər şey görünür! 🏙️'},
+ {t:'Günəş',sec:'gunes',acc:'#ffb547',acc2:'#ffd98a',d:'Hər damda panel, drone baxışı',pos:[.585,.845,.40],say:'Günəş bizə enerji verir ☀️'},
+ {t:'Sənaye',sec:'senaye',acc:'#7fb4ff',acc2:'#bfe9ff',d:'Yaşıl istehsalat zonası',pos:[.90,.76,.42],say:'Zavodlar təmiz işləyir 🏭'},
+ {t:'Külək',sec:'kulek',acc:'#9d7bff',acc2:'#c9b8ff',d:'Təpələrdə külək ferması',pos:[.545,.145,.36],say:'Küləyi də sayıram 🌬️'},
+ {t:'Gecə',sec:'gece',acc:'#4dc3ff',acc2:'#8fe0ff',d:'Adaptiv işıq, traffic AI',pos:[.90,.30,.42],say:'Gecə də oyuyam 🌃'},
+ {t:'Aqro',sec:'aqro',acc:'#3ddc97',acc2:'#8ff0c8',d:'Drone + sensor + dəqiq suvarma',pos:[.60,.845,.40],say:'Drone-lar mənim komandamdır 🚁'},
+ {t:'Park',sec:'park',acc:'#52e0b8',acc2:'#a8f0dc',d:'Göl, velo, uşaq meydançaları',pos:[.545,.145,.36],say:'Burada nəfəs almaq gözəldir 🌳'},
+ {t:'İrs',sec:'irs',acc:'#ffc46b',acc2:'#ffe0b0',d:'Restavratsiya və 3D arxiv',pos:[.90,.74,.42],say:'Köklərimizi qoruyuruq 🕌'},
+ {t:'İdarəetmə',sec:'idareetme',acc:'#38e1ff',acc2:'#7fd4ff',d:'Ağdam OS — canlı panel',pos:[.885,.235,.42],say:'Bütün sistemlər yaşıl! 📊'},
+ {t:'Tramvay',sec:'tramvay',acc:'#4dc3ff',acc2:'#8fe0ff',d:'15 dəqiqəlik şəhər, dəqiq qrafik',pos:[.885,.22,.40],say:'Tramvay dəqiq gəlir! 🚋'},
+ {t:'Xəbərdarlıq',sec:'xeberdarliq',acc:'#ff6b7a',acc2:'#ffb547',d:'Dolu, qasırğa, daşqın — erkən siqnal',pos:[.90,.74,.42],say:'Təhlükəni əvvəlcə görürəm ⛈️'},
+ {t:'İsti',sec:'isti',acc:'#ffb547',acc2:'#ffd98a',d:'+40°C: sərin dayanacaq və səki',pos:[.545,.145,.36],say:'+40°C? Kölgəyə keçək! 🌡️'},
+ {t:'Su dövrəsi',sec:'su-dovresi',acc:'#38e1ff',acc2:'#7fd4ff',d:'Qapalı dövrə, damcı suvarma',pos:[.60,.845,.40],say:'Hər damla qiymətlidir 💧'},
+ {t:'Avtonom',sec:'avtonom',acc:'#7fb4ff',acc2:'#bfe9ff',d:'Bulvarda pilotsuz shuttle',pos:[.885,.235,.42],say:'Sürücüsüz marşrut işləyir 🤖'},
+ {t:'Süngər',sec:'sunger',acc:'#3ddc97',acc2:'#8ff0c8',d:'Park və kanallar suyu udur',pos:[.90,.76,.42],say:'Şəhər suyu udur 🌧️'},
+ {t:'Velo',sec:'velo',acc:'#52e0b8',acc2:'#a8f0dc',d:'Yayda kölgə, qışda anti-buz',pos:[.545,.145,.36],say:'Yayda kölgə, qışda buz yox! 🚲'},
+ {t:'Batareya',sec:'batareya',acc:'#ffc46b',acc2:'#ffe0b0',d:'Sənaye batareyaları, pik örtmə',pos:[.60,.845,.40],say:'Enerjini saxlayıram 🔋'},
+ {t:'Rəqəmsal əkiz',sec:'twin',acc:'#9d7bff',acc2:'#c9b8ff',d:'Canlı model və açıq API',pos:[.885,.22,.40],say:'Şəhərin əkizi onlayn 🧬'},
+ {t:'Davamlılıq',sec:'davamliliq',acc:'#ff6b7a',acc2:'#3ddc97',d:'Ehtiyat ssenari, ada rejimi',pos:[.90,.74,.42],say:'Ehtiyat ssenari hazırdır 🛡️'},
+ {t:'Kampus',sec:'kampus',acc:'#c9b8ff',acc2:'#e6ddff',d:'Universitet və rəqəmsal mərkəz',pos:[.545,.145,.36],say:'Gələcək burada öyrənir 🎓'},
+ {t:'Dəhlizlər',sec:'dehlizler',acc:'#3ddc97',acc2:'#8ff0c8',d:'Mərkəzə sərinlik zolaqları',pos:[.60,.845,.40],say:'Sərinlik dəhlizləri 🌳'},
+ {t:'Su ehtiyatı',sec:'su-ehtiyati',acc:'#4da3ff',acc2:'#38e1ff',d:'Yeraltı rezervuar, 90 gün',pos:[.885,.235,.42],say:'90 gün su ehtiyatı var 🏞️'},
+ {t:'Təşəkkür',sec:'tesekkur',acc:'#4da3ff',acc2:'#38e1ff',d:'Birlikdə quraq',pos:[.50,.665,.56],say:'Təşəkkür edirəm! Gələcəyə xoş gəlmisiniz 🙏'}
+];
+const QUIPS=['Salam! 👋','Ağdam 2040-a xoş gəlmisiniz!','Mən buradayam! ✨','Sualın var? Mən hazıram!','Bu şəhəri birlikdə quraq! 💙','AKHDAM + AI = AKHDİ 🤖'];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=s=>document.querySelector(s);
+const slides=[...document.querySelectorAll('.slide')];
+const bubble=$('#bubble'),hit=$('#robotHit'),cssRobot=$('#cssRobot');
+let cur=0,mode='pending',arrived=false,quipTimer=null;
+$('#totNum').textContent=META.length;
+
+/* ================= seeded rand ================= */
+let seed=42;const rnd=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
+
+/* ================= generative scenes ================= */
+(function city(){
+  const g=$('#cityBlocks'),p=$('#cityParks'),s=$('#citySensors');
+  const riverY=x=>205+Math.sin(x/60)*16;
+  const parks=[[70,80,34],[300,70,30],[330,250,26],[60,262,22]];
+  let html='';
+  for(let gy=0;gy<9;gy++)for(let gx=0;gx<14;gx++){
+    const x=14+gx*27,y=26+gy*27,w=20+rnd()*4,h=13+rnd()*3;
+    if(Math.abs(y-riverY(x))<24)continue;
+    if(parks.some(([px,py,pr])=>Math.hypot(x-px,y-py)<pr))continue;
+    const c=['#16324f','#1d3a5c','#24466b','#1a3554'][Math.floor(rnd()*4)];
+    html+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="${c}"/>`;
+    if(rnd()<.4)html+=`<rect x="${x+2}" y="${y+2}" width="${w*.5}" height="3" fill="#2f7fe0" opacity=".8"/>`;
+  }
+  g.innerHTML=html;
+  p.innerHTML=parks.map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.7}" fill="#14532d"/><ellipse cx="${x}" cy="${y}" rx="${r*.6}" ry="${r*.4}" fill="#1d6b3c"/>`).join('');
+  let sh='';for(let i=0;i<9;i++){const x=30+rnd()*340,y=30+rnd()*240;
+    sh+=`<circle cx="${x}" cy="${y}" r="3" fill="#38e1ff"/><circle class="pulse" cx="${x}" cy="${y}" r="6" fill="none" stroke="#38e1ff" stroke-width="1.4" style="--dl:${(rnd()*2.4).toFixed(2)}s"/>`;}
+  s.innerHTML=sh;
+})();
+(function panels(){
+  let h='';for(let r=0;r<3;r++)for(let c=0;c<6;c++){
+    const x=96+c*26-r*4,y=110+r*17;
+    h+=`<rect x="${x}" y="${y}" width="22" height="13" fill="url(#pan)" stroke="#3b82f6" stroke-width=".7" transform="skewX(-14)"/>`;}
+  $('#panels3').innerHTML=h;
+})();
+(function factories(){
+  const g=$('#factories');let h='';
+  const B=[[30,150,90,90],[140,130,110,110],[270,160,100,80]];
+  B.forEach(([x,y,w,ht],bi)=>{
+    h+=`<rect x="${x}" y="${y}" width="${w}" height="${ht}" fill="#22344e"/><rect x="${x}" y="${y}" width="${w}" height="8" fill="#2a3f5e"/>`;
+    for(let r=0;r<2;r++)for(let c=0;c<Math.floor(w/22);c++)
+      h+=`<rect x="${x+5+c*22}" y="${y-6+r*0}" width="17" height="5" fill="#123a6b" stroke="#3b82f6" stroke-width=".6" transform="skewX(-18)"/>`;
+    for(let r=0;r<3;r++)for(let c=0;c<Math.floor(w/24);c++)
+      h+=`<rect x="${x+8+c*24}" y="${y+22+r*24}" width="12" height="10" fill="${rnd()<.5?'#ffd97a':'#0e2440'}" opacity=".9"/>`;
+    if(bi===1)h+=`<rect x="${x+w-16}" y="${y-34}" width="9" height="34" fill="#2a3f5e"/><circle class="tw" cx="${x+w-11}" cy="${y-38}" r="4" fill="#dfe9f5" opacity=".5" style="--td:3s"/>`;
+  });
+  g.innerHTML=h;
+})();
+(function turbines(){
+  const g=$('#turbines');let h='';
+  const T=[[60,196,1.05,4.2],[150,178,.8,5.4],[236,196,.92,4.8],[318,182,.72,6],[378,196,.6,5]];
+  T.forEach(([x,y,s,sp])=>{
+    h+=`<g transform="translate(${x} ${y}) scale(${s})">
+      <rect x="-2.4" y="-78" width="4.8" height="80" fill="#e8eef5"/>
+      <circle cx="0" cy="-78" r="4.4" fill="#dfe9f5"/>
+      <g class="blades" style="--sp:${sp}s"><g transform="translate(0 -78)">
+        <path d="M0 0 L3 -34 L-3 -34 Z" fill="#f4f8fc"/><path d="M0 0 L3 -34 L-3 -34 Z" fill="#f4f8fc" transform="rotate(120)"/><path d="M0 0 L3 -34 L-3 -34 Z" fill="#f4f8fc" transform="rotate(240)"/>
+      </g></g></g>`;
+  });
+  g.innerHTML=h;
+})();
+(function night(){
+  const b=$('#nightBuildings'),w=$('#nightWindows'),c=$('#cars');
+  let bh='',wh='';
+  const B=[[8,120,42],[58,90,50],[116,140,34],[252,100,46],[306,70,40],[352,130,42],[160,60,26],[214,84,26]];
+  B.forEach(([x,y,wd])=>{
+    bh+=`<rect x="${x}" y="${y}" width="${wd}" height="${240-y}" fill="#0d1830"/>`;
+    for(let ry=y+8;ry<232;ry+=12)for(let cx=x+5;cx<x+wd-6;cx+=10)
+      if(rnd()<.55)wh+=`<rect class="tw" x="${cx}" y="${ry}" width="4.5" height="6" fill="${rnd()<.7?'#ffd97a':'#7fd4ff'}" style="--td:${(2+rnd()*4).toFixed(1)}s;--dl:${(rnd()*4).toFixed(1)}s"/>`;
+  });
+  b.innerHTML=bh;w.innerHTML=wh;
+  let ch='';for(let i=0;i<4;i++){
+    ch+=`<g class="carR" style="--cd:${6+i*1.7}s;--dl:${i*1.4}s"><rect x="0" y="${262+i*7}" width="12" height="4" rx="2" fill="#ff6b7a"/><rect x="10" y="${263+i*7}" width="6" height="2" fill="#ffd97a" opacity=".9"/></g>`;
+    ch+=`<g class="carL" style="--cd:${7+i*1.3}s;--dl:${i*1.9}s"><rect x="0" y="${276+i*5}" width="12" height="4" rx="2" fill="#7fd4ff"/><rect x="-4" y="${277+i*5}" width="6" height="2" fill="#fff" opacity=".8"/></g>`;}
+  c.innerHTML=ch;
+})();
+(function field(){
+  const g=$('#fieldRows'),s=$('#sprinklers');let h='',sh='';
+  for(let i=0;i<9;i++){
+    const x0=20+i*44,x1=170+(x0-200)*.35;
+    h+=`<path d="M${x0} 300 L${x1} 130 L${x1+14} 130 L${x0+26} 300 Z" fill="${i%2?'#2e7d4f':'#37945e'}"/>`;
+    for(let j=0;j<6;j++){const t=j/6,y=290-t*150,x=x0+(x1-x0)*t;
+      h+=`<circle cx="${x+8+t*4}" cy="${y}" r="${4-t*2}" fill="#1d6b3c"/>`;}
+  }
+  g.innerHTML=h;
+  for(let i=0;i<4;i++){const x=60+i*90;
+    sh+=`<line x1="${x}" y1="252" x2="${x}" y2="238" stroke="#22344e" stroke-width="3"/><path class="spray" d="M${x} 238 q -18 -14 -34 -4 M${x} 238 q 18 -14 34 -4" stroke="#7fd4ff" stroke-width="1.6" fill="none"/>`;}
+  s.innerHTML=sh;
+})();
+(function trees(){
+  let h='';const T=[[250,160,16],[286,150,13],[320,166,18],[356,150,12],[388,168,15],[230,182,12]];
+  T.forEach(([x,y,r])=>{h+=`<rect x="${x-2.5}" y="${y}" width="5" height="${r+8}" fill="#6a4218"/><circle cx="${x}" cy="${y-4}" r="${r}" fill="#2e7d4f"/><circle cx="${x-r*.4}" cy="${y-8}" r="${r*.6}" fill="#37945e"/>`;});
+  $('#trees8').innerHTML=h;
+})();
+(function qr(){
+  const cv=$('#qr'),ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,25,25);ctx.fillStyle='#0a1428';
+  const finder=(x,y)=>{ctx.fillRect(x,y,7,7);ctx.fillStyle='#fff';ctx.fillRect(x+1,y+1,5,5);ctx.fillStyle='#0a1428';ctx.fillRect(x+2,y+2,3,3);};
+  for(let y=0;y<25;y++)for(let x=0;x<25;x++){
+    const inF=(x<8&&y<8)||(x>16&&y<8)||(x<8&&y>16);
+    if(!inF&&rnd()<.44)ctx.fillRect(x,y,1,1);}
+  finder(0,0);finder(18,0);finder(0,18);
+})();
+
+/* ================= boot typing ================= */
+(function boot(){
+  const lines=[
+    ['ln','whoami'],['ln out hi','AKHDİ · AKHDAM + AI · bələdçi robot v4.0'],
+    ['ln','connect --city agdam2040'],['ln out ok','✓ şəbəkə: 10 248 sensor · 512 kamera · 200 drone'],
+    ['ln','load modules'],['ln out','✓ günəş ✓ külək ✓ sənaye ✓ aqro ✓ park ✓ irs ✓ mərkəz'],
+    ['ln','status'],['ln out ok','✓ BÜTÜN SİSTEMLƏR YAŞIL — səyahətə hazırıq!']
+  ];
+  const el=$('#boot');let li=0;
+  function nextLine(){
+    if(li>=lines.length){const c=document.createElement('span');c.className='cursor';el.appendChild(c);return;}
+    const [cls,txt]=lines[li++];const d=document.createElement('div');d.className=cls;el.appendChild(d);
+    let i=0;const iv=setInterval(()=>{d.textContent=txt.slice(0,++i);if(i>=txt.length){clearInterval(iv);setTimeout(nextLine,180);}},RM?4:16);
+  }
+  setTimeout(nextLine,600);
+})();
+
+/* ================= HUD build ================= */
+const dots=$('#dots'),ovGrid=$('#ovGrid');
+META.forEach((m,i)=>{
+  const d=document.createElement('button');d.className='dot';d.dataset.t=`${String(i+1).padStart(2,'0')} ${m.t}`;d.setAttribute('aria-label',m.t);
+  d.onclick=()=>go(i);dots.appendChild(d);
+  const c=document.createElement('div');c.className='ov-card';c.style.setProperty('--oc',m.acc);
+  c.innerHTML=`<div class="n">${String(i+1).padStart(2,'0')} / ${META.length} · ~/${m.sec}</div><div class="t">${m.t}</div><div class="d">${m.d}</div>`;
+  c.onclick=()=>{closeOv();go(i);};ovGrid.appendChild(c);
+});
+
+/* ================= sound ================= */
+let actx=null,muted=localStorage.getItem('agdam-muted')==='1';
+const sndBtn=$('#sndBtn');
+function paintSnd(){sndBtn.classList.toggle('on',!muted);sndBtn.querySelector('.w1').style.opacity=muted?.15:1;sndBtn.querySelector('.w2').style.opacity=muted?.15:1;sndBtn.title=muted?'Səs bağlı (M)':'Səs açıq (M)';}
+paintSnd();
+function audio(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(actx&&actx.state==='suspended')actx.resume();return actx;}
+function whoosh(){
+  if(muted)return;const a=audio();if(!a)return;
+  const dur=.4,buf=a.createBuffer(1,a.sampleRate*dur,a.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+  const src=a.createBufferSource();src.buffer=buf;
+  const f=a.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;
+  f.frequency.setValueAtTime(320,a.currentTime);f.frequency.exponentialRampToValueAtTime(1500,a.currentTime+dur*.8);
+  const g=a.createGain();g.gain.setValueAtTime(.0001,a.currentTime);g.gain.exponentialRampToValueAtTime(.09,a.currentTime+.06);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+dur);
+  src.connect(f).connect(g).connect(a.destination);src.start();
+}
+function blip(){
+  if(muted)return;const a=audio();if(!a)return;
+  const o=a.createOscillator(),g=a.createGain();o.type='sine';
+  o.frequency.setValueAtTime(660,a.currentTime);o.frequency.exponentialRampToValueAtTime(990,a.currentTime+.09);
+  g.gain.setValueAtTime(.05,a.currentTime);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+.14);
+  o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.15);
+}
+sndBtn.onclick=()=>{muted=!muted;localStorage.setItem('agdam-muted',muted?'1':'0');paintSnd();if(!muted)blip();};
+
+/* ================= navigation ================= */
+function go(i){
+  i=(i+META.length)%META.length;if(i===cur&&slides[cur].classList.contains('active'))return;
+  cur=i;arrived=false;hideBubble();whoosh();
+  slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+  const m=META[i];
+  document.documentElement.style.setProperty('--acc',m.acc);
+  document.documentElement.style.setProperty('--acc2',m.acc2);
+  $('#curNum').textContent=String(i+1).padStart(2,'0');
+  $('#progress').style.width=((i+1)/META.length*100)+'%';
+  $('#secLbl').textContent='~/'+m.sec;
+  [...dots.children].forEach((d,k)=>d.classList.toggle('on',k===i));
+  [...ovGrid.children].forEach((c,k)=>c.classList.toggle('cur',k===i));
+  if(mode==='three')setTarget(m);else if(mode==='css')placeCSS(m);
+}
+$('#nextBtn').onclick=()=>go(cur+1);
+$('#prevBtn').onclick=()=>go(cur-1);
+
+const ov=$('#overview'),ovClose=$('#ovClose');
+function openOv(){ov.classList.add('show');ovClose.style.display='grid';blip();}
+function closeOv(){ov.classList.remove('show');ovClose.style.display='none';}
+$('#ovBtn').onclick=()=>ov.classList.contains('show')?closeOv():openOv();
+ovClose.onclick=closeOv;
+$('#fsBtn').onclick=toggleFS;
+function toggleFS(){if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen().catch(()=>{});}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeOv();return;}
+  if(ov.classList.contains('show'))return;
+  if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();go(cur+1);}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1);}
+  else if(e.key==='Home')go(0);
+  else if(e.key==='End')go(META.length-1);
+  else if(e.key==='o'||e.key==='O')ov.classList.contains('show')?closeOv():openOv();
+  else if(e.key==='f'||e.key==='F')toggleFS();
+  else if(e.key==='m'||e.key==='M')sndBtn.click();
+});
+let tx=0,ty=0;
+document.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+document.addEventListener('touchend',e=>{
+  const dx=tx-e.changedTouches[0].clientX,dy=ty-e.changedTouches[0].clientY;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy))go(cur+(dx>0?1:-1));
+},{passive:true});
+
+/* ================= bubble ================= */
+let bubbleBase='';
+function showBubble(txt){bubbleBase=txt;bubble.textContent=txt;bubble.classList.add('show');talkT=1.8;}
+function hideBubble(){bubble.classList.remove('show');}
+hit.addEventListener('click',()=>{
+  waveT=1.5;blip();
+  const q=QUIPS[Math.floor(Math.random()*QUIPS.length)];
+  showBubble(q);clearTimeout(quipTimer);
+  quipTimer=setTimeout(()=>{if(arrived)showBubble(META[cur].say);},2600);
+});
+
+/* ================= clocks & dashboard ================= */
+setInterval(()=>{
+  const t=new Date().toTimeString().slice(0,8);
+  document.querySelectorAll('.vp-time').forEach(el=>el.textContent=t);
+},1000);
+const barsEl=$('#bars');for(let i=0;i<9;i++){const b=document.createElement('i');b.style.height='30%';barsEl.appendChild(b);}
+let sparkPts=Array.from({length:24},()=>20+Math.random()*35);
+function dashTick(){
+  if(cur!==9)return;
+  [...barsEl.children].forEach(b=>b.style.height=(18+Math.random()*74)+'%');
+  sparkPts.push(15+Math.random()*42);sparkPts.shift();
+  const pts=sparkPts.map((v,i)=>`${(i/(sparkPts.length-1)*200).toFixed(1)},${(70-v).toFixed(1)}`).join(' ');
+  $('#sparkLine').setAttribute('points',pts);
+  $('#sparkArea').setAttribute('points',`0,70 ${pts} 200,70`);
+  $('#dAqi').textContent=18+Math.floor(Math.random()*8);
+  $('#dSpd').textContent=(38+Math.floor(Math.random()*7))+' km/s';
+  $('#dWater').textContent=(1.6+Math.random()*1.2).toFixed(1)+'%';
+  const soil=$('#soilV');if(soil)soil.textContent=(58+Math.floor(Math.random()*8))+'%';
+}
+setInterval(dashTick,1100);
+let ringDone=false;
+const ringObs=new MutationObserver(()=>{
+  if(cur===9&&!ringDone){ringDone=true;setTimeout(()=>{$('#ring').style.strokeDashoffset=226*(1-.87);
+    let n=0;const iv=setInterval(()=>{n+=3;if(n>=87){n=87;clearInterval(iv);}$('#ringNum').textContent=n+'%';},40);},400);}
+});
+ringObs.observe(slides[9],{attributes:true,attributeFilter:['class']});
+
+/* ================= robot: CSS fallback placement ================= */
+function placeCSS(m){
+  const [fx,fy,s]=m.pos;
+  cssRobot.style.left=(fx*100)+'%';cssRobot.style.top=(fy*100)+'%';
+  cssRobot.style.transform=`translate(-50%,-50%) scale(${(s/.6).toFixed(2)})`;
+  const below=fy<.3;
+  bubble.classList.toggle('below',below);
+  bubble.style.left=Math.min(Math.max(fx*innerWidth,120),innerWidth-120)+'px';
+  bubble.style.top=(fy*innerHeight+(below?95:-105)*(s/.6))+'px';
+  hit.style.left=(fx*100)+'%';hit.style.top=(fy*100)+'%';
+  clearTimeout(quipTimer);
+  setTimeout(()=>{if(mode==='css'){arrived=true;showBubble(META[cur].say);}},1300);
+}
+function startFallback(){
+  if(mode==='three')return;mode='css';
+  const cv=$('#robotCanvas');if(cv)cv.remove();
+  cssRobot.style.display='block';placeCSS(META[cur]);
+}
+
+/* ================= robot: Three.js ================= */
+let waveT=0,talkT=0;
+let setTarget=()=>{};
+(async()=>{
+  let THREE,RoomEnvironment;
+  try{
+    const t=Promise.all([import('three'),import('three/addons/environments/RoomEnvironment.js')]);
+    const to=new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),8000));
+    const [three,env]=await Promise.race([t,to]);
+    THREE=three;RoomEnvironment=env.RoomEnvironment;
+  }catch(e){startFallback();return;}
+  try{initThree(THREE,RoomEnvironment);}catch(e){startFallback();}
+})();
+
+function initThree(THREE,RoomEnvironment){
+  const canvas=$('#robotCanvas');
+  const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.15;
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,.1,60);
+  camera.position.set(0,0,10);
+  const pm=new THREE.PMREMGenerator(renderer);
+  scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;
+
+  scene.add(new THREE.HemisphereLight(0xcfe6ff,0x0a1428,.85));
+  const key=new THREE.DirectionalLight(0xfff4e4,2.6);key.position.set(4,6,7);scene.add(key);
+  const rim=new THREE.DirectionalLight(0x38e1ff,2.4);rim.position.set(-6,3,-4);scene.add(rim);
+  const fill=new THREE.DirectionalLight(0x4da3ff,1.0);fill.position.set(-3,-2,6);scene.add(fill);
+
+  const white=new THREE.MeshPhysicalMaterial({color:0xf6f9fe,roughness:.2,clearcoat:1,clearcoatRoughness:.14});
+  const blue=new THREE.MeshPhysicalMaterial({color:0x2f7fe0,roughness:.26,metalness:.22,clearcoat:.9,clearcoatRoughness:.16});
+  const blueLt=new THREE.MeshPhysicalMaterial({color:0x7cc0ff,roughness:.28,metalness:.18,clearcoat:.8,clearcoatRoughness:.18});
+  const screen=new THREE.MeshPhysicalMaterial({color:0x0a1424,roughness:.06,clearcoat:1,clearcoatRoughness:.04});
+  const glowM=new THREE.MeshBasicMaterial({color:0x5fe8ff});
+  const S=(r,w=28,h=20)=>new THREE.SphereGeometry(r,w,h);
+
+  function glowTex(){
+    const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
+    const g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(160,245,255,.95)');g.addColorStop(.4,'rgba(56,225,255,.4)');g.addColorStop(1,'rgba(56,225,255,0)');
+    x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);
+  }
+  const gt=glowTex();
+  const sprite=(sx,sy,op=1)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:gt,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:op}));s.scale.set(sx,sy,1);return s;};
+
+  const robot=new THREE.Group();scene.add(robot);
+  const inner=new THREE.Group();robot.add(inner);
+
+  /* ---- HEAD ---- */
+  const head=new THREE.Group();head.position.y=1.12;inner.add(head);
+  const skull=new THREE.Mesh(S(.8,36,26),white);skull.scale.set(1.05,.95,.9);head.add(skull);
+  const crown=new THREE.Mesh(S(.5,28,18),blue);crown.scale.set(1.18,.4,.95);crown.position.set(0,.66,.02);head.add(crown);
+  const crownTop=new THREE.Mesh(S(.34,24,14),blueLt);crownTop.scale.set(1.1,.3,.8);crownTop.position.set(0,.78,.02);head.add(crownTop);
+
+  const rw=1.18,rh=.9,rr=.32;
+  const shp=new THREE.Shape();
+  shp.moveTo(-rw/2+rr,-rh/2);
+  shp.lineTo(rw/2-rr,-rh/2);shp.quadraticCurveTo(rw/2,-rh/2,rw/2,-rh/2+rr);
+  shp.lineTo(rw/2,rh/2-rr);shp.quadraticCurveTo(rw/2,rh/2,rw/2-rr,rh/2);
+  shp.lineTo(-rw/2+rr,rh/2);shp.quadraticCurveTo(-rw/2,rh/2,-rw/2,rh/2-rr);
+  shp.lineTo(-rw/2,-rh/2+rr);shp.quadraticCurveTo(-rw/2,-rh/2,-rw/2+rr,-rh/2);
+  const scrGeo=new THREE.ExtrudeGeometry(shp,{depth:.1,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:4,curveSegments:14});
+  scrGeo.center();
+  const face=new THREE.Mesh(scrGeo,screen);face.position.set(0,0,.68);head.add(face);
+  const gloss=sprite(.8,.28,.16);gloss.material.color.set(0xffffff);gloss.position.set(-.12,.3,.79);head.add(gloss);
+
+  const eyes=[];
+  [-1,1].forEach(s=>{
+    const e=new THREE.Mesh(S(.13,20,16),glowM);e.scale.set(1,1.2,.45);e.position.set(s*.27,.1,.8);head.add(e);eyes.push(e);
+    const g=sprite(.55,.6,.9);g.position.set(s*.27,.1,.82);head.add(g);
+    const brow=new THREE.Mesh(new THREE.TorusGeometry(.12,.022,8,18,1.9),glowM);
+    brow.position.set(s*.27,.36,.8);brow.rotation.z=.62;head.add(brow);
+  });
+  const mouth=new THREE.Mesh(new THREE.TorusGeometry(.16,.03,10,26,2.5),glowM);
+  mouth.position.set(0,-.24,.8);mouth.rotation.z=-Math.PI/2-1.25;head.add(mouth);
+
+  [-1,1].forEach(s=>{
+    const ear=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.16,24),blue);
+    ear.rotation.z=Math.PI/2;ear.position.set(s*.87,.02,0);head.add(ear);
+    const earIn=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.18,20),blueLt);
+    earIn.rotation.z=Math.PI/2;earIn.position.set(s*.87,.02,0);head.add(earIn);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.13,.02,8,24),glowM);
+    ring.rotation.y=Math.PI/2;ring.position.set(s*.96,.02,0);head.add(ring);
+  });
+
+  /* ---- NECK + TORSO ---- */
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.16,.18,.16,18),blue);neck.position.y=.38;inner.add(neck);
+  const torso=new THREE.Mesh(S(.6,32,22),white);torso.scale.set(1,1.05,.82);torso.position.y=-.18;inner.add(torso);
+  const yoke=new THREE.Mesh(S(.5,26,16),blue);yoke.scale.set(.85,.42,.5);yoke.position.set(0,.26,.26);inner.add(yoke);
+  const collar=new THREE.Mesh(new THREE.TorusGeometry(.24,.06,12,24),blue);collar.rotation.x=Math.PI/2;collar.position.y=.4;inner.add(collar);
+  const waist=new THREE.Mesh(new THREE.TorusGeometry(.34,.06,12,26),blue);waist.rotation.x=Math.PI/2;waist.position.y=-.66;inner.add(waist);
+  const pod=new THREE.Mesh(S(.4,28,18),white);pod.scale.set(1,.85,.92);pod.position.y=-.92;inner.add(pod);
+  const bottomRing=new THREE.Mesh(new THREE.TorusGeometry(.2,.05,12,22),blueLt);bottomRing.rotation.x=Math.PI/2;bottomRing.position.y=-1.16;inner.add(bottomRing);
+
+  /* ---- soft jet glow ---- */
+  const jetGlow=sprite(1.0,1.4,.8);jetGlow.position.y=-1.42;inner.add(jetGlow);
+  const jetCore=sprite(.5,.8,.95);jetCore.material.color.set(0xbffcff);jetCore.position.y=-1.3;inner.add(jetCore);
+
+  const N=RM?22:56;
+  const pGeo=new THREE.BufferGeometry();
+  const pPos=new Float32Array(N*3),pVel=[];
+  for(let i=0;i<N;i++){pPos[i*3]=(Math.random()-.5)*.14;pPos[i*3+1]=-1.25-Math.random()*.8;pPos[i*3+2]=(Math.random()-.5)*.14;pVel.push(.8+Math.random()*.8);}
+  pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+  const pts=new THREE.Points(pGeo,new THREE.PointsMaterial({color:0x8fe8ff,size:.045,transparent:true,opacity:.6,blending:THREE.AdditiveBlending,depthWrite:false}));
+  inner.add(pts);
+
+  /* ---- ARMS ---- */
+  const arms=[];
+  [-1,1].forEach(s=>{
+    const g=new THREE.Group();g.position.set(s*.64,.16,0);inner.add(g);
+    g.add(new THREE.Mesh(S(.16,18,14),blue));
+    const up=new THREE.Mesh(new THREE.CapsuleGeometry(.1,.3,6,14),white);up.position.y=-.26;g.add(up);
+    const elbow=new THREE.Mesh(S(.09,14,10),blue);elbow.position.y=-.46;g.add(elbow);
+    const fore=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.26,6,14),white);fore.position.y=-.62;g.add(fore);
+    const palm=new THREE.Mesh(S(.11,16,12),blueLt);palm.scale.set(1,.95,.75);palm.position.y=-.82;g.add(palm);
+    for(let f=-1;f<=1;f++){const fg=new THREE.Mesh(new THREE.CapsuleGeometry(.028,.08,4,8),blue);fg.position.set(f*.055,-.95,0);fg.rotation.z=f*.2;g.add(fg);}
+    const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.028,.07,4,8),blue);thumb.position.set(s*.1,-.86,.02);thumb.rotation.z=s*.9;g.add(thumb);
+    g.rotation.z=s*.35;arms.push(g);
+  });
+
+  /* ---- state ---- */
+  const target=new THREE.Vector3(),pos=new THREE.Vector3();
+  let scaleT=META[0].pos[2],scaleC=scaleT;
+  let blinkAt=2.5,blinkP=0,mx=0,my=0,speed=0;
+  const visH=()=>2*10*Math.tan(THREE.MathUtils.degToRad(20));
+  function computeTarget(m){
+    const [fx,fy,s]=m.pos;const vh=visH(),vw=vh*camera.aspect;
+    target.set((fx-.5)*vw,(.5-fy)*vh,0);scaleT=s;
+  }
+  setTarget=m=>{computeTarget(m);};
+  computeTarget(META[0]);pos.copy(target);scaleC=scaleT;
+
+  addEventListener('resize',()=>{
+    renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+    computeTarget(META[cur]);
+  });
+  addEventListener('mousemove',e=>{mx=(e.clientX/innerWidth-.5)*2;my=(e.clientY/innerHeight-.5)*2;});
+
+  mode='three';cssRobot.style.display='none';
+  arrived=true;showBubble(META[0].say);waveT=1.6;
+
+  const clock=new THREE.Clock();const v3=new THREE.Vector3();
+  function loop(){
+    requestAnimationFrame(loop);
+    const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+    const prev=pos.clone();
+    const k=1-Math.pow(.0015,dt);
+    pos.lerp(target,k);scaleC+=(scaleT-scaleC)*k;
+    speed+=((pos.distanceTo(prev)/Math.max(dt,.001))-speed)*Math.min(1,dt*6);
+
+    robot.position.copy(pos);
+    robot.position.y+=Math.sin(t*2.1)*(RM?.015:.05)*scaleC/.5;
+    robot.scale.setScalar(scaleC);
+    const vx=(target.x-pos.x),vy=(target.y-pos.y);
+    inner.rotation.z=THREE.MathUtils.clamp(-vx*.22,-.4,.4);
+    inner.rotation.x=THREE.MathUtils.clamp(vy*.16,-.3,.3);
+    inner.rotation.y=Math.sin(t*.6)*.09+THREE.MathUtils.clamp(vx*.12,-.3,.3);
+
+    head.rotation.y+=((mx*.3)-head.rotation.y)*Math.min(1,dt*5);
+    head.rotation.x+=((my*.18)-head.rotation.x)*Math.min(1,dt*5);
+
+    blinkAt-=dt;
+    if(blinkAt<=0){blinkP=.13;blinkAt=2.4+Math.random()*2.8;}
+    if(blinkP>0){blinkP-=dt;eyes.forEach(e=>e.scale.y=.18);}
+    else eyes.forEach(e=>e.scale.y=1.2);
+
+    if(waveT>0){waveT-=dt;const env=Math.sin(Math.min(1,(1.5-waveT)/.25)*Math.PI/2)*Math.min(1,waveT/.3);
+      arms[1].rotation.z=.35+env*(2.0+Math.sin(t*15)*.35);}
+    else{arms[1].rotation.z=.35+Math.sin(t*1.7)*.06;}
+    arms[0].rotation.z=-.35+Math.sin(t*1.7+1)*.06;
+
+    if(talkT>0){talkT-=dt;mouth.scale.y=1+Math.abs(Math.sin(t*14))*.9;}
+    else mouth.scale.y=1;
+
+    const boost=Math.min(speed*.25,1.1);
+    jetGlow.scale.set(1.0,1.4+Math.sin(t*26)*.12+boost*.5,1);
+    jetGlow.material.opacity=.7+Math.sin(t*26)*.15;
+    jetCore.scale.set(.5,.8+Math.sin(t*30)*.1,1);
+    const arr=pGeo.attributes.position.array;
+    for(let i=0;i<N;i++){
+      arr[i*3+1]-=pVel[i]*dt*(1+boost*.8);
+      arr[i*3]+=(Math.random()-.5)*.008;
+      if(arr[i*3+1]<-2.05){arr[i*3]=(Math.random()-.5)*.12;arr[i*3+1]=-1.22;arr[i*3+2]=(Math.random()-.5)*.12;}
+    }
+    pGeo.attributes.position.needsUpdate=true;
+
+    const dist=pos.distanceTo(target);
+    if(dist<.06&&!arrived){arrived=true;waveT=1.4;showBubble(META[cur].say);}
+    if(dist>.25&&arrived){arrived=false;hideBubble();}
+
+    v3.copy(robot.position);v3.y+=1.95*scaleC;v3.project(camera);
+    const px=(v3.x*.5+.5)*innerWidth,py=(-v3.y*.5+.5)*innerHeight;
+    const below=META[cur].pos[1]<.3;
+    bubble.classList.toggle('below',below);
+    bubble.style.left=Math.min(Math.max(px,120),innerWidth-120)+'px';
+    bubble.style.top=(below?py+3.7*scaleC*innerHeight/visH():py-12)+'px';
+    v3.copy(robot.position);v3.project(camera);
+    hit.style.left=((v3.x*.5+.5)*innerWidth)+'px';
+    hit.style.top=((-v3.y*.5+.5)*innerHeight)+'px';
+    const hs=Math.max(90,3.6*scaleC*innerHeight/visH());
+    hit.style.width=hs*.7+'px';hit.style.height=hs+'px';
+
+    renderer.render(scene,camera);
+  }
+  loop();
+}
+
+/* init */
+go(0);
+slides[0].classList.add('active');
+setTimeout(()=>{if(mode==='pending')startFallback();},9000);
+</script>
+</body>
+</html>
